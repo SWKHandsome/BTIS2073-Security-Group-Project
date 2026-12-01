@@ -1,9 +1,14 @@
 <?php
 
+use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\Auth\ActivationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\MockInboxController;
 use App\Http\Controllers\Auth\TwoFactorController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Student\GradeController as StudentGradeController;
+use App\Http\Controllers\Student\TimetableController as StudentTimetableController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -30,7 +35,18 @@ Route::post('/otp/resend', [TwoFactorController::class, 'resend'])->name('otp.re
 Route::get('/mock-inbox', [MockInboxController::class, 'index'])->name('mock-inbox.index');
 
 Route::middleware(['auth', '2fa.verified', 'not.banned', 'idle.timeout'])->group(function (): void {
-    Route::get('/dashboard', function () {
-        return response('Campus Portal Dashboard', 200);
-    })->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
+    Route::post('/profile/reveal', [ProfileController::class, 'reveal'])->name('profile.reveal');
+    Route::match(['post', 'patch'], '/profile/phone', [ProfileController::class, 'updatePhone'])->name('profile.phone.update');
+    Route::match(['post', 'patch'], '/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
+
+    Route::get('/announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
+
+    Route::middleware(['role:student'])->prefix('student')->name('student.')->group(function (): void {
+        Route::get('/timetable', [StudentTimetableController::class, 'index'])->name('timetable');
+        Route::get('/grades', [StudentGradeController::class, 'index'])->name('grades.index');
+        Route::get('/grades/{grade}', [StudentGradeController::class, 'show'])->name('grades.show');
+    });
 });

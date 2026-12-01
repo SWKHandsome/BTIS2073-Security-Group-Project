@@ -31,6 +31,8 @@ class EnsureRole
                 "Role access denied on {$request->method()} /{$request->path()} (required: {$requiredRoles})."
             );
 
+            $request->attributes->set('unauthorized_access_logged', true);
+
             abort(403, 'You do not have permission to access this resource.');
         }
 
