@@ -1,0 +1,207 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\IpLockout;
+use App\Models\SecurityLog;
+use App\Models\User;
+use App\Services\LockoutService;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class SecurityDashboardController extends Controller
+{
+    public function __construct(
+        private readonly LockoutService $lockoutService,
+    ) {}
+
+    /**
+     * Display the IDS alerts, active lockouts, and filterable security audit logs.
+     */
+    public function index(Request $request): View
+    {
+        $filters = $this->extractFilters($request);
+
+        $logs = $this->buildFilteredLogsQuery($filters)
+            ->limit(100)
+            ->get();
+
+        $activeAccountLockouts = User::whereNotNull('locked_until')
+            ->where('locked_until', '>', now())
+            ->orderByDesc('locked_until')
+            ->get();
+
+        $activeIpLockouts = IpLockout::whereNotNull('locked_until')
+            ->where('locked_until', '>', now())
+            ->orderByDesc('locked_until')
+            ->get();
+
+        $criticalAlerts = SecurityLog::with('user')
+            ->whereIn('severity', ['critical', 'warning'])
+            ->latest('created_at')
+            ->latest('id')
+            ->limit(15)
+            ->get();
+
+        $severityCounts = [
+            'critical' => SecurityLog::where('severity', 'critical')->count(),
+            'warning' => SecurityLog::where('severity', 'warning')->count(),
+            'info' => SecurityLog::where('severity', 'info')->count(),
+        ];
+
+        $eventTypes = SecurityLog::query()
+            ->select('event_type')
+            ->distinct()
+            ->orderBy('event_type')
+            ->pluck('event_type');
+
+        return view('admin.security-dashboard', [
+            'admin' => $request->user(),
+            'logs' => $logs,
+            'activeAccountLockouts' => $activeAccountLockouts,
+            'activeIpLockouts' => $activeIpLockouts,
+            'criticalAlerts' => $criticalAlerts,
+            'severityCounts' => $severityCounts,
+            'eventTypes' => $eventTypes,
+            'filters' => $filters,
+        ]);
+    }
+
+    /**
+     * Return filterable security audit logs as JSON for IDS dashboard polling.
+     */
+    public function logsJson(Request $request): JsonResponse
+    {
+        $filters = $this->extractFilters($request);
+
+        $logs = $this->buildFilteredLogsQuery($filters)
+            ->limit(100)
+            ->get()
+            ->map(fn (SecurityLog $log): array => [
+                'id' => $log->id,
+                'created_at' => $log->created_at?->toIso8601String(),
+                'event_type' => $log->event_type,
+                'severity' => $log->severity,
+                'user_code' => $log->user?->user_code,
+                'ip_address' => $log->ip_address,
+                'detail' => $log->detail,
+            ])
+            ->values();
+
+        return response()->json([
+            'logs' => $logs,
+            'active_account_lockouts' => User::whereNotNull('locked_until')
+                ->where('locked_until', '>', now())
+                ->count(),
+            'active_ip_lockouts' => IpLockout::whereNotNull('locked_until')
+                ->where('locked_until', '>', now())
+                ->count(),
+        ]);
+    }
+
+    /**
+     * Manually unlock an active IP lockout entry.
+     */
+    public function unlockIp(Request $request, IpLockout $ipLockout): RedirectResponse
+    {
+        $this->lockoutService->unlockIp($request->user(), $ipLockout, (string) $request->ip());
+
+        return redirect()
+            ->route('admin.security.index')
+            ->with('status', "IP address {$ipLockout->ip_address} has been unlocked.");
+    }
+
+    /**
+     * Stream filtered security logs as a downloadable CSV attachment.
+     */
+    public function exportCsv(Request $request): StreamedResponse
+    {
+        $filters = $this->extractFilters($request);
+        $query = $this->buildFilteredLogsQuery($filters);
+
+        return response()->streamDownload(function () use ($query): void {
+            $handle = fopen('php://output', 'w');
+
+            if ($handle === false) {
+                return;
+            }
+
+            fputcsv($handle, ['ID', 'Timestamp', 'Event Type', 'Severity', 'User Code', 'IP Address', 'Detail']);
+
+            $query->chunk(200, function ($logs) use ($handle): void {
+                foreach ($logs as $log) {
+                    fputcsv($handle, [
+                        (string) $log->id,
+                        $this->sanitizeCsvCell($log->created_at?->toIso8601String() ?? ''),
+                        $this->sanitizeCsvCell($log->event_type),
+                        $this->sanitizeCsvCell($log->severity),
+                        $this->sanitizeCsvCell($log->user?->user_code ?? 'System / Guest'),
+                        $this->sanitizeCsvCell($log->ip_address ?? ''),
+                        $this->sanitizeCsvCell($log->detail ?? ''),
+                    ]);
+                }
+            });
+
+            fclose($handle);
+        }, 'security-logs.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    /**
+     * Extract and normalize query filters shared across index, JSON, and CSV endpoints.
+     *
+     * @return array{severity: string, event_type: string, ip_address: string}
+     */
+    private function extractFilters(Request $request): array
+    {
+        return [
+            'severity' => strtolower(trim((string) $request->query('severity', ''))),
+            'event_type' => strtoupper(trim((string) $request->query('event_type', ''))),
+            'ip_address' => trim((string) $request->query('ip_address', '')),
+        ];
+    }
+
+    /**
+     * Build the filtered SecurityLog query ordered newest-first.
+     *
+     * @param  array{severity: string, event_type: string, ip_address: string}  $filters
+     */
+    private function buildFilteredLogsQuery(array $filters): Builder
+    {
+        $query = SecurityLog::with('user')
+            ->latest('created_at')
+            ->latest('id');
+
+        if (in_array($filters['severity'], ['info', 'warning', 'critical'], true)) {
+            $query->where('severity', $filters['severity']);
+        }
+
+        if ($filters['event_type'] !== '') {
+            $query->where('event_type', $filters['event_type']);
+        }
+
+        if ($filters['ip_address'] !== '') {
+            $query->where('ip_address', $filters['ip_address']);
+        }
+
+        return $query;
+    }
+
+    /**
+     * Neutralize spreadsheet formula prefixes in exported CSV cells.
+     */
+    private function sanitizeCsvCell(string $value): string
+    {
+        if ($value !== '' && preg_match('/^[=+\-@\t\r]/', $value) === 1) {
+            return "'" . $value;
+        }
+
+        return $value;
+    }
+}

@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\Admin\AnnouncementController as AdminAnnouncementController;
+use App\Http\Controllers\Admin\CourseController as AdminCourseController;
+use App\Http\Controllers\Admin\SecurityDashboardController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\Auth\ActivationController;
 use App\Http\Controllers\Auth\LoginController;
@@ -55,5 +59,27 @@ Route::middleware(['auth', '2fa.verified', 'not.banned', 'idle.timeout'])->group
         Route::get('/courses', [LecturerCourseController::class, 'index'])->name('courses.index');
         Route::get('/courses/{course}/grades', [LecturerCourseController::class, 'grades'])->name('courses.grades');
         Route::post('/courses/{course}/grades/{student}', [LecturerCourseController::class, 'updateGrade'])->name('courses.grades.update');
+    });
+
+    Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(function (): void {
+        Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
+        Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');
+        Route::post('/users/{user}/ban', [AdminUserController::class, 'ban'])->name('users.ban');
+        Route::post('/users/{user}/unban', [AdminUserController::class, 'unban'])->name('users.unban');
+        Route::post('/users/{user}/unlock', [AdminUserController::class, 'unlock'])->name('users.unlock');
+
+        Route::get('/courses', [AdminCourseController::class, 'index'])->name('courses.index');
+        Route::post('/courses', [AdminCourseController::class, 'store'])->name('courses.store');
+        Route::match(['post', 'patch', 'put'], '/courses/{course}', [AdminCourseController::class, 'update'])->name('courses.update');
+
+        Route::get('/announcements', [AdminAnnouncementController::class, 'index'])->name('announcements.index');
+        Route::post('/announcements', [AdminAnnouncementController::class, 'store'])->name('announcements.store');
+        Route::match(['post', 'patch', 'put'], '/announcements/{announcement}', [AdminAnnouncementController::class, 'update'])->name('announcements.update');
+        Route::delete('/announcements/{announcement}', [AdminAnnouncementController::class, 'destroy'])->name('announcements.destroy');
+
+        Route::get('/security', [SecurityDashboardController::class, 'index'])->name('security.index');
+        Route::get('/security/logs', [SecurityDashboardController::class, 'logsJson'])->name('security.logs');
+        Route::post('/security/ip-lockouts/{ipLockout}/unlock', [SecurityDashboardController::class, 'unlockIp'])->name('security.ip.unlock');
+        Route::get('/security/export', [SecurityDashboardController::class, 'exportCsv'])->name('security.export');
     });
 });

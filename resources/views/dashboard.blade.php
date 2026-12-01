@@ -15,6 +15,11 @@
             @if ($user->role === 'student')
                 | <a href="{{ route('student.timetable') }}">My Timetable</a>
                 | <a href="{{ route('student.grades.index') }}">My Grades</a>
+            @elseif ($user->role === 'admin')
+                | <a href="{{ route('admin.users.index') }}">User Management</a>
+                | <a href="{{ route('admin.courses.index') }}">Course Management</a>
+                | <a href="{{ route('admin.announcements.index') }}">Manage Announcements</a>
+                | <a href="{{ route('admin.security.index') }}">Security &amp; IDS Dashboard</a>
             @endif
         </nav>
         <form method="POST" action="{{ route('logout') }}">
