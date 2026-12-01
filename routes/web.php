@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\MockInboxController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Lecturer\CourseController as LecturerCourseController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Student\GradeController as StudentGradeController;
 use App\Http\Controllers\Student\TimetableController as StudentTimetableController;
@@ -48,5 +49,11 @@ Route::middleware(['auth', '2fa.verified', 'not.banned', 'idle.timeout'])->group
         Route::get('/timetable', [StudentTimetableController::class, 'index'])->name('timetable');
         Route::get('/grades', [StudentGradeController::class, 'index'])->name('grades.index');
         Route::get('/grades/{grade}', [StudentGradeController::class, 'show'])->name('grades.show');
+    });
+
+    Route::middleware(['role:lecturer'])->prefix('lecturer')->name('lecturer.')->group(function (): void {
+        Route::get('/courses', [LecturerCourseController::class, 'index'])->name('courses.index');
+        Route::get('/courses/{course}/grades', [LecturerCourseController::class, 'grades'])->name('courses.grades');
+        Route::post('/courses/{course}/grades/{student}', [LecturerCourseController::class, 'updateGrade'])->name('courses.grades.update');
     });
 });
