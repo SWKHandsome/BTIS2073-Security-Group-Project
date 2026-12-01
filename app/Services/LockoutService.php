@@ -41,10 +41,16 @@ class LockoutService
     public function recordIpFailure(string $ipAddress, string $context): void
     {
         DB::transaction(function () use ($ipAddress, $context): void {
-            $lockout = IpLockout::firstOrCreate(
-                ['ip_address' => $ipAddress],
-                ['failed_attempts' => 0]
-            );
+            IpLockout::insertOrIgnore([
+                'ip_address' => $ipAddress,
+                'failed_attempts' => 0,
+                'locked_until' => null,
+                'updated_at' => now(),
+            ]);
+
+            $lockout = IpLockout::where('ip_address', $ipAddress)
+                ->lockForUpdate()
+                ->firstOrFail();
 
             if ($lockout->locked_until !== null) {
                 if ($lockout->locked_until->isFuture()) {
@@ -64,7 +70,7 @@ class LockoutService
                 $lockout->locked_until = now()->addMinutes($lockoutMinutes);
 
                 $this->securityLogger->log(
-                    'IP_LOCKOUT',
+                    'IP_LOCKED',
                     'critical',
                     null,
                     $ipAddress,

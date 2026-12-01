@@ -46,18 +46,7 @@ class ActivationService
         $failureDetail = $this->resolveFailureDetail($user, $userCode, $email, $activationCode);
 
         if ($failureDetail !== null) {
-            $this->securityLogger->log(
-                'ACTIVATION_FAIL',
-                'warning',
-                $user?->id,
-                $ipAddress,
-                $failureDetail
-            );
-            $this->lockoutService->recordIpFailure($ipAddress, 'activation');
-
-            throw ValidationException::withMessages([
-                'activation_code' => 'Invalid activation credentials or account is not eligible for activation.',
-            ]);
+            $this->failActivation($user?->id, $ipAddress, $failureDetail);
         }
 
         Validator::make(
@@ -73,7 +62,7 @@ class ActivationService
             ]
         )->validate();
 
-        return DB::transaction(function () use ($user, $data, $ipAddress): User {
+        $result = DB::transaction(function () use ($user, $data, $ipAddress): array {
             $lockedUser = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
 
             if (
@@ -81,17 +70,10 @@ class ActivationService
                 || $lockedUser->status !== 'pending'
                 || $lockedUser->activation_code_hash === null
             ) {
-                $this->securityLogger->log(
-                    'ACTIVATION_FAIL',
-                    'warning',
-                    $lockedUser->id,
-                    $ipAddress,
-                    "Concurrent activation rejected for '{$lockedUser->user_code}'."
-                );
-
-                throw ValidationException::withMessages([
-                    'activation_code' => 'Invalid activation credentials or account is not eligible for activation.',
-                ]);
+                return [
+                    'user' => null,
+                    'failure' => "Concurrent activation rejected for '{$lockedUser->user_code}'.",
+                ];
             }
 
             $lockedUser->password_hash = Hash::driver('argon2id')->make((string) $data['password']);
@@ -111,8 +93,38 @@ class ActivationService
                 "Account {$lockedUser->user_code} activated successfully."
             );
 
-            return $lockedUser;
+            return [
+                'user' => $lockedUser,
+                'failure' => null,
+            ];
         });
+
+        if ($result['failure'] !== null) {
+            $this->failActivation($user->id, $ipAddress, $result['failure']);
+        }
+
+        return $result['user'];
+    }
+
+    /**
+     * Log an activation failure, record an IP failure, and throw a generic validation error.
+     *
+     * @throws ValidationException
+     */
+    private function failActivation(?int $userId, string $ipAddress, string $detail): never
+    {
+        $this->securityLogger->log(
+            'ACTIVATION_FAIL',
+            'warning',
+            $userId,
+            $ipAddress,
+            $detail
+        );
+        $this->lockoutService->recordIpFailure($ipAddress, 'activation');
+
+        throw ValidationException::withMessages([
+            'activation_code' => 'Invalid activation credentials or account is not eligible for activation.',
+        ]);
     }
 
     /**

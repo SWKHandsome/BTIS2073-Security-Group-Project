@@ -3,11 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\IpLockout;
-use App\Models\SecurityLog;
 use App\Models\User;
 use App\Services\FieldEncryptionService;
 use App\Services\LockoutService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -233,7 +233,7 @@ class ActivationTest extends TestCase
         $this->assertTrue($lockoutService->isIpLocked('127.0.0.1'));
 
         $this->assertDatabaseHas('security_logs', [
-            'event_type' => 'IP_LOCKOUT',
+            'event_type' => 'IP_LOCKED',
         ]);
 
         // Even valid activation credentials are blocked while IP is locked
@@ -272,5 +272,53 @@ class ActivationTest extends TestCase
 
         $student->refresh();
         $this->assertSame('active', $student->status);
+    }
+
+    public function test_concurrent_post_lock_rejection_persists_audit_log_and_ip_failure(): void
+    {
+        $this->seed();
+        $student = User::where('user_code', 'S26004')->firstOrFail();
+
+        $simulatedConcurrentUpdate = false;
+        User::retrieved(function (User $retrieved) use (&$simulatedConcurrentUpdate): void {
+            if (! $simulatedConcurrentUpdate && $retrieved->user_code === 'S26004') {
+                $simulatedConcurrentUpdate = true;
+
+                // Simulate a concurrent activation committing between initial lookup and lockForUpdate().
+                DB::table('users')
+                    ->where('id', $retrieved->id)
+                    ->update([
+                        'status' => 'active',
+                        'activation_code_hash' => null,
+                    ]);
+            }
+        });
+
+        try {
+            $response = $this->from('/activate')->post('/activate', [
+                'user_code' => 'S26004',
+                'email' => 's26004@edu.my',
+                'activation_code' => 'ACT-26004',
+                'id_number' => '040101-14-5678',
+                'phone' => '019-8765432',
+                'password' => 'Campus#2026Safe',
+                'password_confirmation' => 'Campus#2026Safe',
+            ]);
+        } finally {
+            User::flushEventListeners();
+        }
+
+        $this->assertTrue($simulatedConcurrentUpdate);
+        $response->assertRedirect('/activate');
+        $response->assertSessionHasErrors('activation_code');
+
+        $this->assertDatabaseHas('security_logs', [
+            'user_id' => $student->id,
+            'event_type' => 'ACTIVATION_FAIL',
+            'severity' => 'warning',
+        ]);
+
+        $lockout = IpLockout::where('ip_address', '127.0.0.1')->firstOrFail();
+        $this->assertSame(1, $lockout->failed_attempts);
     }
 }
