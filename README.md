@@ -109,7 +109,7 @@ All active seeded accounts share the demo password: **`Campus@2026!`**
 ### Checkpoint 1 — Database Encryption Inspection
 1. Inspect the SQLite `users` table (via DB Browser for SQLite or `php artisan tinker`):
    ```bash
-   php artisan tinker --execute="dump(App\Models\User::where('user_code','S26001')->first(['user_code','password_hash','id_number_encrypted','phone_encrypted'])->toArray());"
+   php artisan tinker --execute="dump(App\Models\User::where('user_code','S26001')->first(['user_code','password_hash','id_number_encrypted','phone_encrypted'])->makeVisible('password_hash')->toArray());"
    ```
 2. Show that `password_hash` starts with `$argon2id$` (never plaintext) and `id_number_encrypted` / `phone_encrypted` store authenticated JSON payloads (`iv`, `tag`, `ciphertext`) encrypted with AES-256-GCM.
 
