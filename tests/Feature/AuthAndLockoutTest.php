@@ -356,6 +356,68 @@ class AuthAndLockoutTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_exceeding_otp_resend_cap_invalidates_challenge_and_logs_login_fail(): void
+    {
+        $this->seed();
+        $student = User::where('user_code', 'S26001')->firstOrFail();
+
+        $this->post('/login', [
+            'identifier' => 'S26001',
+            'password' => 'Campus@2026!',
+        ])->assertRedirect('/otp');
+
+        // Up to 3 resends are allowed per pending_2fa_user_id challenge
+        for ($i = 1; $i <= 3; $i++) {
+            $this->post('/otp/resend')
+                ->assertRedirect('/otp')
+                ->assertSessionHas('pending_2fa_user_id', $student->id);
+        }
+
+        // 4th resend exceeds cap: invalidates active OTPs, clears challenge, logs LOGIN_FAIL, redirects to /login
+        $capResponse = $this->post('/otp/resend');
+        $capResponse->assertRedirect('/login');
+        $capResponse->assertSessionHasErrors('identifier');
+        $capResponse->assertSessionMissing('pending_2fa_user_id');
+
+        $this->assertSame(
+            0,
+            OtpCode::where('user_id', $student->id)->whereNull('used_at')->count()
+        );
+
+        $this->assertDatabaseHas('security_logs', [
+            'user_id' => $student->id,
+            'event_type' => 'LOGIN_FAIL',
+            'severity' => 'warning',
+        ]);
+
+        // Fresh password login resets the resend counter
+        $this->post('/login', [
+            'identifier' => 'S26001',
+            'password' => 'Campus@2026!',
+        ])->assertRedirect('/otp')
+            ->assertSessionHas('otp_resend_count', 0);
+    }
+
+    public function test_account_lockout_message_uses_configured_lockout_minutes(): void
+    {
+        $this->seed();
+        config(['security.lockout_minutes' => 12]);
+
+        for ($i = 0; $i < 4; $i++) {
+            $this->from('/login')->post('/login', [
+                'identifier' => 'S26001',
+                'password' => 'WrongPass#99',
+            ])->assertSessionHasErrors('identifier');
+        }
+
+        $this->from('/login')->post('/login', [
+            'identifier' => 'S26001',
+            'password' => 'WrongPass#99',
+        ])->assertRedirect('/login')->assertSessionHasErrors('identifier');
+
+        $this->assertStringContainsString('12 minutes', session('errors')->first('identifier'));
+    }
+
     public function test_lockout_service_unlock_helpers_and_ensure_role_middleware(): void
     {
         $this->seed();

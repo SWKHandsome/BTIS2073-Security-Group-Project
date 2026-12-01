@@ -24,9 +24,9 @@ class ActivationService
      */
     public function activate(array $data, string $ipAddress): User
     {
-        $userCode = strtoupper(trim((string) ($data['user_code'] ?? '')));
-        $email = strtolower(trim((string) ($data['email'] ?? '')));
-        $activationCode = trim((string) ($data['activation_code'] ?? ''));
+        $userCode = is_string($data['user_code'] ?? null) ? strtoupper(trim($data['user_code'])) : '';
+        $email = is_string($data['email'] ?? null) ? strtolower(trim($data['email'])) : '';
+        $activationCode = is_string($data['activation_code'] ?? null) ? trim($data['activation_code']) : '';
 
         if ($this->lockoutService->isIpLocked($ipAddress)) {
             $this->securityLogger->log(
@@ -49,16 +49,24 @@ class ActivationService
             $this->failActivation($user?->id, $ipAddress, $failureDetail);
         }
 
+        $passwordRules = ['required', 'string', new StrongPasswordRule($userCode, $email)];
+        $validationPayload = [
+            'id_number' => $data['id_number'] ?? null,
+            'phone' => $data['phone'] ?? null,
+            'password' => $data['password'] ?? null,
+        ];
+
+        if (array_key_exists('password_confirmation', $data)) {
+            array_splice($passwordRules, 2, 0, ['confirmed']);
+            $validationPayload['password_confirmation'] = $data['password_confirmation'];
+        }
+
         Validator::make(
-            [
-                'id_number' => $data['id_number'] ?? null,
-                'phone' => $data['phone'] ?? null,
-                'password' => $data['password'] ?? null,
-            ],
+            $validationPayload,
             [
                 'id_number' => ['required', 'string', 'max:50'],
                 'phone' => ['required', 'string', 'max:30'],
-                'password' => ['required', 'string', new StrongPasswordRule($userCode, $email)],
+                'password' => $passwordRules,
             ]
         )->validate();
 

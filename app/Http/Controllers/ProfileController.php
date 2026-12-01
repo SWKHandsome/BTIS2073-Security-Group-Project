@@ -74,9 +74,12 @@ class ProfileController extends Controller
         $user = $request->user();
         Gate::authorize('view', $user);
 
-        $request->merge([
-            'phone' => trim((string) $request->input('phone', '')),
-        ]);
+        $rawPhone = $request->input('phone');
+        if (is_string($rawPhone)) {
+            $request->merge([
+                'phone' => trim($rawPhone),
+            ]);
+        }
 
         $validated = $request->validate([
             'current_password' => ['required', 'string'],

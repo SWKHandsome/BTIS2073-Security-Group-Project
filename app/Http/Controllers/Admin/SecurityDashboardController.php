@@ -160,10 +160,14 @@ class SecurityDashboardController extends Controller
      */
     private function extractFilters(Request $request): array
     {
+        $severity = $request->query('severity');
+        $eventType = $request->query('event_type');
+        $ipAddress = $request->query('ip_address');
+
         return [
-            'severity' => strtolower(trim((string) $request->query('severity', ''))),
-            'event_type' => strtoupper(trim((string) $request->query('event_type', ''))),
-            'ip_address' => trim((string) $request->query('ip_address', '')),
+            'severity' => is_string($severity) ? strtolower(trim($severity)) : '',
+            'event_type' => is_string($eventType) ? strtoupper(trim($eventType)) : '',
+            'ip_address' => is_string($ipAddress) ? trim($ipAddress) : '',
         ];
     }
 
@@ -198,7 +202,7 @@ class SecurityDashboardController extends Controller
      */
     private function sanitizeCsvCell(string $value): string
     {
-        if ($value !== '' && preg_match('/^[=+\-@\t\r]/', $value) === 1) {
+        if ($value !== '' && preg_match('/^\s*[=+\-@]|^[\t\r]/', $value) === 1) {
             return "'" . $value;
         }
 

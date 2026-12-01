@@ -82,6 +82,12 @@ class StudentPortalAndIdorTest extends TestCase
         $failedResponse->assertRedirect('/profile');
         $failedResponse->assertSessionHasErrors('current_password');
 
+        // Array payload for phone must return 422 validation error, never 500
+        $this->postJson('/profile/phone', [
+            'current_password' => 'Campus@2026!',
+            'phone' => ['019-1122334'],
+        ])->assertUnprocessable()->assertJsonValidationErrors('phone');
+
         $s1->refresh();
         $this->assertSame($originalCiphertext, $s1->phone_encrypted);
 

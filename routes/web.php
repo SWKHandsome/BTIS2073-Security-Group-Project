@@ -35,9 +35,18 @@ Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
 Route::get('/otp', [TwoFactorController::class, 'show'])->name('otp.show');
 Route::post('/otp', [TwoFactorController::class, 'verify'])->name('otp.verify');
-Route::post('/otp/resend', [TwoFactorController::class, 'resend'])->name('otp.resend');
+Route::post('/otp/resend', [TwoFactorController::class, 'resend'])
+    ->middleware('throttle:6,1')
+    ->name('otp.resend');
 
 Route::get('/mock-inbox', [MockInboxController::class, 'index'])->name('mock-inbox.index');
+
+Route::middleware(['auth', '2fa.verified', 'not.banned', 'idle.timeout:passive', 'role:admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function (): void {
+        Route::get('/security/logs', [SecurityDashboardController::class, 'logsJson'])->name('security.logs');
+    });
 
 Route::middleware(['auth', '2fa.verified', 'not.banned', 'idle.timeout'])->group(function (): void {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -78,7 +87,6 @@ Route::middleware(['auth', '2fa.verified', 'not.banned', 'idle.timeout'])->group
         Route::delete('/announcements/{announcement}', [AdminAnnouncementController::class, 'destroy'])->name('announcements.destroy');
 
         Route::get('/security', [SecurityDashboardController::class, 'index'])->name('security.index');
-        Route::get('/security/logs', [SecurityDashboardController::class, 'logsJson'])->name('security.logs');
         Route::post('/security/ip-lockouts/{ipLockout}/unlock', [SecurityDashboardController::class, 'unlockIp'])->name('security.ip.unlock');
         Route::get('/security/export', [SecurityDashboardController::class, 'exportCsv'])->name('security.export');
     });

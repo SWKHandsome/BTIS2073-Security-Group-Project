@@ -26,11 +26,11 @@ class CourseService
     public function create(array $data, User $admin, string $ip): array
     {
         $normalized = [
-            'course_code' => strtoupper(trim((string) ($data['course_code'] ?? ''))),
-            'course_name' => trim((string) ($data['course_name'] ?? '')),
-            'programme' => strtoupper(trim((string) ($data['programme'] ?? ''))),
+            'course_code' => is_string($data['course_code'] ?? null) ? strtoupper(trim($data['course_code'])) : ($data['course_code'] ?? null),
+            'course_name' => is_string($data['course_name'] ?? null) ? trim($data['course_name']) : ($data['course_name'] ?? null),
+            'programme' => is_string($data['programme'] ?? null) ? strtoupper(trim($data['programme'])) : ($data['programme'] ?? null),
             'lecturer_id' => $data['lecturer_id'] ?? null,
-            'schedule_info' => trim((string) ($data['schedule_info'] ?? '')),
+            'schedule_info' => is_string($data['schedule_info'] ?? null) ? trim($data['schedule_info']) : ($data['schedule_info'] ?? null),
         ];
 
         $validated = Validator::make($normalized, [
@@ -95,7 +95,7 @@ class CourseService
     {
         $normalized = [
             'lecturer_id' => $data['lecturer_id'] ?? null,
-            'schedule_info' => trim((string) ($data['schedule_info'] ?? '')),
+            'schedule_info' => is_string($data['schedule_info'] ?? null) ? trim($data['schedule_info']) : ($data['schedule_info'] ?? null),
         ];
 
         $validated = Validator::make($normalized, [

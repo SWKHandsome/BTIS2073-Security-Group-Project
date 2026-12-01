@@ -321,4 +321,62 @@ class ActivationTest extends TestCase
         $lockout = IpLockout::where('ip_address', '127.0.0.1')->firstOrFail();
         $this->assertSame(1, $lockout->failed_attempts);
     }
+
+    public function test_array_payload_on_activate_returns_validation_error_instead_of_500(): void
+    {
+        $this->seed();
+
+        $response = $this->from('/activate')->post('/activate', [
+            'user_code' => ['S26004'],
+            'email' => ['s26004@edu.my'],
+            'activation_code' => ['ACT-26004'],
+            'id_number' => '040101-14-5678',
+            'phone' => '019-8765432',
+            'password' => 'Campus#2026Safe',
+            'password_confirmation' => 'Campus#2026Safe',
+        ]);
+
+        $response->assertRedirect('/activate');
+        $response->assertSessionHasErrors(['user_code', 'email', 'activation_code']);
+
+        $jsonResponse = $this->postJson('/activate', [
+            'user_code' => ['S26004'],
+            'email' => 's26004@edu.my',
+            'activation_code' => 'ACT-26004',
+            'id_number' => '040101-14-5678',
+            'phone' => '019-8765432',
+            'password' => 'Campus#2026Safe',
+            'password_confirmation' => 'Campus#2026Safe',
+        ]);
+
+        $jsonResponse->assertUnprocessable()->assertJsonValidationErrors('user_code');
+    }
+
+    public function test_probing_activate_with_bad_code_and_weak_password_logs_fail_and_increments_ip_lockout(): void
+    {
+        $this->seed();
+        $student = User::where('user_code', 'S26004')->firstOrFail();
+
+        $response = $this->from('/activate')->post('/activate', [
+            'user_code' => 'S26004',
+            'email' => 's26004@edu.my',
+            'activation_code' => 'WRONG-CODE',
+            'id_number' => '040101-14-5678',
+            'phone' => '019-8765432',
+            'password' => 'weak',
+            'password_confirmation' => 'weak',
+        ]);
+
+        $response->assertRedirect('/activate');
+        $response->assertSessionHasErrors('activation_code');
+
+        $this->assertDatabaseHas('security_logs', [
+            'user_id' => $student->id,
+            'event_type' => 'ACTIVATION_FAIL',
+            'severity' => 'warning',
+        ]);
+
+        $lockout = IpLockout::where('ip_address', '127.0.0.1')->firstOrFail();
+        $this->assertSame(1, $lockout->failed_attempts);
+    }
 }

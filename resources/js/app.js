@@ -60,11 +60,16 @@ function initIdleCountdown() {
 
     const timeoutMinutes = Number.parseInt(badge.getAttribute('data-idle-minutes') || '15', 10);
     const totalSeconds = Math.max(60, (Number.isNaN(timeoutMinutes) ? 15 : timeoutMinutes) * 60);
-    let remainingSeconds = totalSeconds;
+    const deadlineMs = Date.now() + totalSeconds * 1000;
 
     const valueEl = document.getElementById('session-idle-value');
 
+    function getRemainingSeconds() {
+        return Math.max(0, Math.ceil((deadlineMs - Date.now()) / 1000));
+    }
+
     function renderCountdown() {
+        const remainingSeconds = getRemainingSeconds();
         const mins = Math.floor(remainingSeconds / 60);
         const secs = remainingSeconds % 60;
         const formatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
@@ -75,20 +80,29 @@ function initIdleCountdown() {
             badge.textContent = `Idle timeout: ${formatted}`;
         }
 
-        if (remainingSeconds <= 120) {
-            badge.classList.remove('border-slate-700', 'bg-slate-800/80', 'text-slate-200');
-            badge.classList.add('border-amber-400/50', 'bg-amber-950/70', 'text-amber-200');
-        }
+        const isWarning = remainingSeconds <= 120;
+        badge.classList.toggle('border-slate-700', !isWarning);
+        badge.classList.toggle('bg-slate-800/80', !isWarning);
+        badge.classList.toggle('text-slate-200', !isWarning);
+        badge.classList.toggle('border-amber-400/50', isWarning);
+        badge.classList.toggle('bg-amber-950/70', isWarning);
+        badge.classList.toggle('text-amber-200', isWarning);
     }
 
     renderCountdown();
 
-    window.setInterval(() => {
-        if (remainingSeconds > 0) {
-            remainingSeconds -= 1;
-            renderCountdown();
+    const countdownIntervalId = window.setInterval(() => {
+        renderCountdown();
+        if (getRemainingSeconds() <= 0) {
+            window.clearInterval(countdownIntervalId);
         }
     }, 1000);
+
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+            renderCountdown();
+        }
+    });
 }
 
 function initConfirmGuards() {
@@ -237,14 +251,25 @@ function initSecurityDashboardPolling() {
         });
     }
 
+    let pollIntervalId = null;
+
     function pollLogs() {
         fetch(buildQueryUrl(), {
             headers: {
                 Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
             },
             credentials: 'same-origin',
         })
             .then((response) => {
+                if (response.status === 401) {
+                    if (pollIntervalId !== null) {
+                        window.clearInterval(pollIntervalId);
+                        pollIntervalId = null;
+                    }
+                    window.location.assign('/login');
+                    return null;
+                }
                 if (!response.ok) {
                     return null;
                 }
@@ -260,7 +285,7 @@ function initSecurityDashboardPolling() {
             });
     }
 
-    window.setInterval(pollLogs, 10000);
+    pollIntervalId = window.setInterval(pollLogs, 10000);
 }
 
 document.addEventListener('DOMContentLoaded', () => {

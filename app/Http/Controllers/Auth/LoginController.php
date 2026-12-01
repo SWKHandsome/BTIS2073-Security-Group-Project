@@ -135,8 +135,10 @@ class LoginController extends Controller
                 "Invalid password attempt for {$user->user_code}."
             );
 
+            $lockoutMinutes = max(1, (int) config('security.lockout_minutes', 5));
+            $lockoutUnit = $lockoutMinutes === 1 ? 'minute' : 'minutes';
             $message = ($user->locked_until !== null && $user->locked_until->isFuture())
-                ? 'Too many failed login attempts. Your account has been locked for 5 minutes.'
+                ? "Too many failed login attempts. Your account has been locked for {$lockoutMinutes} {$lockoutUnit}."
                 : 'Invalid credentials.';
 
             return back()
@@ -151,6 +153,7 @@ class LoginController extends Controller
         $request->session()->regenerate();
         $request->session()->put('pending_2fa_user_id', $user->id);
         $request->session()->put('2fa_verified', false);
+        $request->session()->put('otp_resend_count', 0);
 
         $this->otpService->issueForUser($user);
 

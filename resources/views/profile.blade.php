@@ -108,7 +108,7 @@
                                 <label for="phone_current_password" class="block text-sm font-semibold text-slate-800">
                                     Current Password <span class="text-red-700" aria-hidden="true">*</span>
                                 </label>
-                                <button type="button" data-password-toggle="phone_current_password" aria-pressed="false" aria-label="Show password" class="rounded px-2 py-0.5 text-xs font-semibold text-sky-800 hover:bg-sky-50 cursor-pointer">
+                                <button type="button" data-password-toggle="phone_current_password" aria-pressed="false" aria-label="Show password" class="inline-flex min-h-11 items-center rounded px-2 text-xs font-semibold text-sky-800 hover:bg-sky-50 cursor-pointer">
                                     <span data-password-toggle-label>Show</span>
                                 </button>
                             </div>
@@ -143,7 +143,7 @@
                             <label for="password_current_password" class="block text-sm font-semibold text-slate-800">
                                 Current Password <span class="text-red-700" aria-hidden="true">*</span>
                             </label>
-                            <button type="button" data-password-toggle="password_current_password" aria-pressed="false" aria-label="Show password" class="rounded px-2 py-0.5 text-xs font-semibold text-sky-800 hover:bg-sky-50 cursor-pointer">
+                            <button type="button" data-password-toggle="password_current_password" aria-pressed="false" aria-label="Show password" class="inline-flex min-h-11 items-center rounded px-2 text-xs font-semibold text-sky-800 hover:bg-sky-50 cursor-pointer">
                                 <span data-password-toggle-label>Show</span>
                             </button>
                         </div>
@@ -163,7 +163,7 @@
                                 <label for="password" class="block text-sm font-semibold text-slate-800">
                                     New Password <span class="text-red-700" aria-hidden="true">*</span>
                                 </label>
-                                <button type="button" data-password-toggle="password" aria-pressed="false" aria-label="Show password" class="rounded px-2 py-0.5 text-xs font-semibold text-sky-800 hover:bg-sky-50 cursor-pointer">
+                                <button type="button" data-password-toggle="password" aria-pressed="false" aria-label="Show password" class="inline-flex min-h-11 items-center rounded px-2 text-xs font-semibold text-sky-800 hover:bg-sky-50 cursor-pointer">
                                     <span data-password-toggle-label>Show</span>
                                 </button>
                             </div>
@@ -182,7 +182,7 @@
                                 <label for="password_confirmation" class="block text-sm font-semibold text-slate-800">
                                     Confirm New Password <span class="text-red-700" aria-hidden="true">*</span>
                                 </label>
-                                <button type="button" data-password-toggle="password_confirmation" aria-pressed="false" aria-label="Show password" class="rounded px-2 py-0.5 text-xs font-semibold text-sky-800 hover:bg-sky-50 cursor-pointer">
+                                <button type="button" data-password-toggle="password_confirmation" aria-pressed="false" aria-label="Show password" class="inline-flex min-h-11 items-center rounded px-2 text-xs font-semibold text-sky-800 hover:bg-sky-50 cursor-pointer">
                                     <span data-password-toggle-label>Show</span>
                                 </button>
                             </div>

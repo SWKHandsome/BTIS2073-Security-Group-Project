@@ -11,7 +11,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -30,7 +30,11 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        $exceptions->render(function (AccessDeniedHttpException $e, Request $request) {
+        $exceptions->render(function (HttpExceptionInterface $e, Request $request) {
+            if ($e->getStatusCode() !== 403) {
+                return null;
+            }
+
             if (! $request->attributes->get('unauthorized_access_logged', false)) {
                 $request->attributes->set('unauthorized_access_logged', true);
 
@@ -46,6 +50,10 @@ return Application::configure(basePath: dirname(__DIR__))
                     (string) $request->ip(),
                     "Authorization denied on {$request->method()} /{$request->path()}: {$e->getMessage()}"
                 );
+            }
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Forbidden.'], 403);
             }
 
             return response()->view('errors.403', [], 403);

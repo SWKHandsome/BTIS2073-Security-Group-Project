@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Rules\StrongPasswordRule;
 use App\Services\ActivationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,24 +27,21 @@ class ActivationController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        $normalizedUserCode = strtoupper(trim((string) $request->input('user_code', '')));
-        $normalizedEmail = strtolower(trim((string) $request->input('email', '')));
-
         $validated = $request->validate([
             'user_code' => ['required', 'string', 'max:32'],
             'email' => ['required', 'string', 'email', 'max:255'],
             'activation_code' => ['required', 'string', 'max:64'],
             'id_number' => ['required', 'string', 'max:50'],
             'phone' => ['required', 'string', 'max:30'],
-            'password' => [
-                'required',
-                'string',
-                'confirmed',
-                new StrongPasswordRule($normalizedUserCode, $normalizedEmail),
-            ],
+            'password' => ['required', 'string'],
         ]);
 
-        $this->activationService->activate($validated, (string) $request->ip());
+        $this->activationService->activate(
+            array_merge($validated, [
+                'password_confirmation' => $request->input('password_confirmation'),
+            ]),
+            (string) $request->ip()
+        );
 
         return redirect('/login')->with(
             'status',

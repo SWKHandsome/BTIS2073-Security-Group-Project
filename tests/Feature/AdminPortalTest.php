@@ -65,13 +65,14 @@ class AdminPortalTest extends TestCase
         $this->get('/admin/announcements')->assertForbidden()->assertSee('Access Denied');
         $this->get('/admin/security')->assertForbidden()->assertSee('Access Denied');
         $this->get('/admin/security/logs')->assertForbidden();
+        $this->getJson('/admin/security/logs')->assertForbidden()->assertJson(['message' => 'Forbidden.']);
         $this->get('/admin/security/export')->assertForbidden();
 
         $s1After = SecurityLog::where('user_id', $s1->id)
             ->where('event_type', 'UNAUTHORIZED_ACCESS')
             ->where('severity', 'critical')
             ->count();
-        $this->assertSame($s1Before + 7, $s1After);
+        $this->assertSame($s1Before + 8, $s1After);
 
         // Lecturer LEC001 blocked on admin routes
         $this->post('/logout')->assertRedirect('/login');
@@ -363,6 +364,26 @@ class AdminPortalTest extends TestCase
             'severity' => 'info',
         ]);
 
+        // Array payloads on provisioning & course endpoints must return 422, never 500
+        $this->postJson('/admin/users', [
+            'name' => ['Bad Name'],
+            'role' => ['student'],
+            'programme' => ['BIT'],
+        ])->assertUnprocessable()->assertJsonValidationErrors(['name', 'role']);
+
+        $this->postJson('/admin/courses', [
+            'course_code' => ['BTIS3013'],
+            'course_name' => ['Test Course'],
+            'programme' => ['BIT'],
+            'lecturer_id' => $lec2->id,
+            'schedule_info' => ['Mon 10:00'],
+        ])->assertUnprocessable()->assertJsonValidationErrors(['course_code', 'course_name', 'programme', 'schedule_info']);
+
+        $this->patchJson("/admin/courses/{$btis2073->id}", [
+            'lecturer_id' => $lec2->id,
+            'schedule_info' => ['Tue 10:00'],
+        ])->assertUnprocessable()->assertJsonValidationErrors('schedule_info');
+
         // LEC001 must immediately lose grading access (403)
         $this->post('/logout')->assertRedirect('/login');
         $this->signInWithOtp('LEC001');
@@ -467,5 +488,63 @@ class AdminPortalTest extends TestCase
         $this->assertStringContainsString('LOGIN_FAIL', $csvContent);
         $this->assertStringContainsString('192.168.1.45', $csvContent);
         $this->assertStringNotContainsString('LOGIN_SUCCESS', $csvContent);
+    }
+
+    public function test_security_dashboard_array_query_params_and_csv_leading_whitespace_formula_sanitization(): void
+    {
+        $this->seed();
+        $admin = $this->signInWithOtp('ADMIN001');
+
+        SecurityLog::create([
+            'user_id' => $admin->id,
+            'event_type' => 'AUDIT_TEST',
+            'severity' => 'warning',
+            'ip_address' => '127.0.0.1',
+            'detail' => ' =CMD()',
+        ]);
+
+        // Array query parameters must be ignored gracefully without returning 500
+        $this->get('/admin/security?severity[]=critical&event_type[]=LOGIN_FAIL&ip_address[]=127.0.0.1')
+            ->assertOk();
+
+        $this->getJson('/admin/security/logs?severity[]=critical')
+            ->assertOk()
+            ->assertJsonStructure(['logs']);
+
+        $csvResponse = $this->get('/admin/security/export?event_type=AUDIT_TEST');
+        $csvResponse->assertOk();
+        $csvContent = $csvResponse->streamedContent();
+        $this->assertStringContainsString("' =CMD()", $csvContent);
+    }
+
+    public function test_security_logs_polling_is_passive_and_returns_401_json_on_idle_timeout(): void
+    {
+        $this->seed();
+        $this->signInWithOtp('ADMIN001');
+
+        $initialLastActivity = session('last_activity');
+        $this->assertNotNull($initialLastActivity);
+
+        // Travel 5 minutes (less than default 15 minute timeout) and poll /admin/security/logs
+        $this->travel(5)->minutes();
+
+        $this->getJson('/admin/security/logs')
+            ->assertOk()
+            ->assertJsonStructure(['logs']);
+
+        // Passive polling must NOT extend last_activity
+        $this->assertSame($initialLastActivity, session('last_activity'));
+
+        // Travel past the remaining idle timeout from initialLastActivity
+        $idleMinutes = (int) config('security.idle_timeout_minutes', 15);
+        $this->travel($idleMinutes)->minutes();
+
+        $this->getJson('/admin/security/logs')
+            ->assertStatus(401)
+            ->assertJson([
+                'message' => 'Your session expired due to inactivity. Please sign in again.',
+            ]);
+
+        $this->assertGuest();
     }
 }

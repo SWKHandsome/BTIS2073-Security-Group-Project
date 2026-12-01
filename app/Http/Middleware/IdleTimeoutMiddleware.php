@@ -17,7 +17,7 @@ class IdleTimeoutMiddleware
     /**
      * Enforce configurable session inactivity timeout for authenticated users.
      */
-    public function handle(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next, string $mode = 'active'): Response
     {
         if (! Auth::check()) {
             return $next($request);
@@ -42,13 +42,21 @@ class IdleTimeoutMiddleware
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Your session expired due to inactivity. Please sign in again.',
+                ], 401);
+            }
+
             return redirect()->route('login')->with(
                 'status',
                 'Your session expired due to inactivity. Please sign in again.'
             );
         }
 
-        $request->session()->put('last_activity', $now);
+        if ($mode !== 'passive') {
+            $request->session()->put('last_activity', $now);
+        }
 
         return $next($request);
     }

@@ -12,14 +12,22 @@ class OtpService
     public const MAX_ATTEMPTS = 5;
 
     /**
+     * Mark all active (unused) OTP challenges for the user as invalidated.
+     */
+    public function invalidateActiveOtps(User $user): void
+    {
+        OtpCode::where('user_id', $user->id)
+            ->whereNull('used_at')
+            ->update(['used_at' => now()]);
+    }
+
+    /**
      * Invalidate prior unused OTPs, issue a new 6-digit OTP, and deliver a mock campus email.
      */
     public function issueForUser(User $user): OtpCode
     {
         return DB::transaction(function () use ($user): OtpCode {
-            OtpCode::where('user_id', $user->id)
-                ->whereNull('used_at')
-                ->update(['used_at' => now()]);
+            $this->invalidateActiveOtps($user);
 
             $plainCode = (string) random_int(100000, 999999);
 

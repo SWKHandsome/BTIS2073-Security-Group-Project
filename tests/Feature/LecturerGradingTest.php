@@ -179,4 +179,50 @@ class LecturerGradingTest extends TestCase
             'score' => 86,
         ]);
     }
+
+    public function test_compute_grade_letter_boundaries_and_invalid_scores(): void
+    {
+        $expectedBoundaries = [
+            0 => 'F',
+            49 => 'F',
+            50 => 'C',
+            59 => 'C',
+            60 => 'B-',
+            64 => 'B-',
+            65 => 'B',
+            69 => 'B',
+            70 => 'B+',
+            74 => 'B+',
+            75 => 'A-',
+            79 => 'A-',
+            80 => 'A',
+            100 => 'A',
+        ];
+
+        foreach ($expectedBoundaries as $score => $expectedLetter) {
+            $this->assertSame(
+                $expectedLetter,
+                \App\Http\Controllers\Lecturer\CourseController::computeGradeLetter($score),
+                "Failed asserting grade letter for score {$score}."
+            );
+        }
+
+        $this->seed();
+        $this->signInWithOtp('LEC001');
+
+        $btis2073 = Course::where('course_code', 'BTIS2073')->firstOrFail();
+        $s26001 = User::where('user_code', 'S26001')->firstOrFail();
+
+        foreach ([-1, 101, 'abc'] as $invalidScore) {
+            $this->postJson("/lecturer/courses/{$btis2073->id}/grades/{$s26001->id}", [
+                'score' => $invalidScore,
+            ])->assertUnprocessable()->assertJsonValidationErrors('score');
+        }
+
+        $this->assertDatabaseHas('grades', [
+            'student_id' => $s26001->id,
+            'course_id' => $btis2073->id,
+            'score' => 86,
+        ]);
+    }
 }

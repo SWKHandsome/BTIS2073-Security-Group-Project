@@ -32,14 +32,17 @@ class UserProvisioningService
      */
     public function provision(array $data, User $admin, string $ip): array
     {
-        $role = strtolower(trim((string) ($data['role'] ?? '')));
+        $rawRole = $data['role'] ?? null;
+        $role = is_string($rawRole) ? strtolower(trim($rawRole)) : $rawRole;
+        $rawProgramme = $data['programme'] ?? null;
         $programme = $role === 'student'
-            ? strtoupper(trim((string) ($data['programme'] ?? '')))
+            ? (is_string($rawProgramme) ? strtoupper(trim($rawProgramme)) : $rawProgramme)
             : null;
+        $rawName = $data['name'] ?? null;
 
         $validated = Validator::make(
             [
-                'name' => trim((string) ($data['name'] ?? '')),
+                'name' => is_string($rawName) ? trim($rawName) : $rawName,
                 'role' => $role,
                 'programme' => $programme,
             ],

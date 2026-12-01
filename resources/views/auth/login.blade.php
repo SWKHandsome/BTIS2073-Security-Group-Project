@@ -50,7 +50,7 @@
                         data-password-toggle="password"
                         aria-pressed="false"
                         aria-label="Show password"
-                        class="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-semibold text-sky-800 hover:bg-sky-50 cursor-pointer"
+                        class="inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-xs font-semibold text-sky-800 hover:bg-sky-50 cursor-pointer"
                     >
                         <span data-password-toggle-label>Show</span>
                     </button>

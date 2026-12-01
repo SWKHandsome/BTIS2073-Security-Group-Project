@@ -15,6 +15,8 @@ use Illuminate\View\View;
 
 class TwoFactorController extends Controller
 {
+    private const MAX_OTP_RESENDS = 3;
+
     public function __construct(
         private readonly OtpService $otpService,
         private readonly LockoutService $lockoutService,
@@ -60,7 +62,7 @@ class TwoFactorController extends Controller
         $ip = (string) $request->ip();
 
         if ($this->lockoutService->isIpLocked($ip) || $this->lockoutService->isAccountLocked($user)) {
-            $request->session()->forget('pending_2fa_user_id');
+            $request->session()->forget(['pending_2fa_user_id', 'otp_resend_count']);
             $this->securityLogger->log(
                 'LOGIN_FAIL',
                 'warning',
@@ -82,7 +84,7 @@ class TwoFactorController extends Controller
 
         if ($status === 'valid') {
             Auth::login($user);
-            $request->session()->forget('pending_2fa_user_id');
+            $request->session()->forget(['pending_2fa_user_id', 'otp_resend_count']);
             $request->session()->put('2fa_verified', true);
             $request->session()->put('last_activity', now()->timestamp);
             $request->session()->regenerate();
@@ -102,7 +104,7 @@ class TwoFactorController extends Controller
         }
 
         if ($status === 'exhausted') {
-            $request->session()->forget('pending_2fa_user_id');
+            $request->session()->forget(['pending_2fa_user_id', 'otp_resend_count']);
             $this->securityLogger->log(
                 'LOGIN_FAIL',
                 'warning',
@@ -141,13 +143,33 @@ class TwoFactorController extends Controller
         $ip = (string) $request->ip();
 
         if ($this->lockoutService->isIpLocked($ip) || $this->lockoutService->isAccountLocked($user)) {
-            $request->session()->forget('pending_2fa_user_id');
+            $request->session()->forget(['pending_2fa_user_id', 'otp_resend_count']);
 
             return redirect()->route('login')->withErrors([
                 'identifier' => 'Your account or IP address is temporarily locked. Please try again later.',
             ]);
         }
 
+        $resendCount = (int) $request->session()->get('otp_resend_count', 0);
+
+        if ($resendCount >= self::MAX_OTP_RESENDS) {
+            $this->otpService->invalidateActiveOtps($user);
+            $request->session()->forget(['pending_2fa_user_id', 'otp_resend_count']);
+
+            $this->securityLogger->log(
+                'LOGIN_FAIL',
+                'warning',
+                $user->id,
+                $ip,
+                "2FA challenge invalidated after exceeding maximum OTP resend attempts for {$user->user_code}."
+            );
+
+            return redirect()->route('login')->withErrors([
+                'identifier' => 'Too many verification code resend requests. Please sign in again.',
+            ]);
+        }
+
+        $request->session()->put('otp_resend_count', $resendCount + 1);
         $this->otpService->issueForUser($user);
 
         return redirect()->route('otp.show')->with(
@@ -170,7 +192,7 @@ class TwoFactorController extends Controller
         $user = User::find($userId);
 
         if ($user === null || $user->is_banned || $user->status !== 'active') {
-            $request->session()->forget('pending_2fa_user_id');
+            $request->session()->forget(['pending_2fa_user_id', 'otp_resend_count']);
 
             return null;
         }
