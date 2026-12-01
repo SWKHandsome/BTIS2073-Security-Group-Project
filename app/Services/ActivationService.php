@@ -1,0 +1,153 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\User;
+use App\Rules\StrongPasswordRule;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
+
+class ActivationService
+{
+    public function __construct(
+        private readonly FieldEncryptionService $encryption,
+        private readonly SecurityLogger $securityLogger,
+        private readonly LockoutService $lockoutService,
+    ) {}
+
+    /**
+     * Activate a pre-provisioned pending campus account after anti-takeover checks.
+     *
+     * @throws ValidationException
+     */
+    public function activate(array $data, string $ipAddress): User
+    {
+        $userCode = strtoupper(trim((string) ($data['user_code'] ?? '')));
+        $email = strtolower(trim((string) ($data['email'] ?? '')));
+        $activationCode = trim((string) ($data['activation_code'] ?? ''));
+
+        if ($this->lockoutService->isIpLocked($ipAddress)) {
+            $this->securityLogger->log(
+                'ACTIVATION_FAIL',
+                'warning',
+                null,
+                $ipAddress,
+                "Activation blocked due to active IP lockout (user_code: {$userCode})."
+            );
+
+            throw ValidationException::withMessages([
+                'user_code' => 'Too many failed attempts from this IP address. Please try again later.',
+            ]);
+        }
+
+        $user = User::where('user_code', $userCode)->first();
+        $failureDetail = $this->resolveFailureDetail($user, $userCode, $email, $activationCode);
+
+        if ($failureDetail !== null) {
+            $this->securityLogger->log(
+                'ACTIVATION_FAIL',
+                'warning',
+                $user?->id,
+                $ipAddress,
+                $failureDetail
+            );
+            $this->lockoutService->recordIpFailure($ipAddress, 'activation');
+
+            throw ValidationException::withMessages([
+                'activation_code' => 'Invalid activation credentials or account is not eligible for activation.',
+            ]);
+        }
+
+        Validator::make(
+            [
+                'id_number' => $data['id_number'] ?? null,
+                'phone' => $data['phone'] ?? null,
+                'password' => $data['password'] ?? null,
+            ],
+            [
+                'id_number' => ['required', 'string', 'max:50'],
+                'phone' => ['required', 'string', 'max:30'],
+                'password' => ['required', 'string', new StrongPasswordRule($userCode, $email)],
+            ]
+        )->validate();
+
+        return DB::transaction(function () use ($user, $data, $ipAddress): User {
+            $lockedUser = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+
+            if (
+                $lockedUser->is_banned
+                || $lockedUser->status !== 'pending'
+                || $lockedUser->activation_code_hash === null
+            ) {
+                $this->securityLogger->log(
+                    'ACTIVATION_FAIL',
+                    'warning',
+                    $lockedUser->id,
+                    $ipAddress,
+                    "Concurrent activation rejected for '{$lockedUser->user_code}'."
+                );
+
+                throw ValidationException::withMessages([
+                    'activation_code' => 'Invalid activation credentials or account is not eligible for activation.',
+                ]);
+            }
+
+            $lockedUser->password_hash = Hash::driver('argon2id')->make((string) $data['password']);
+            $lockedUser->id_number_encrypted = $this->encryption->encrypt(trim((string) $data['id_number']));
+            $lockedUser->phone_encrypted = $this->encryption->encrypt(trim((string) $data['phone']));
+            $lockedUser->status = 'active';
+            $lockedUser->activation_code_hash = null;
+            $lockedUser->failed_attempts = 0;
+            $lockedUser->locked_until = null;
+            $lockedUser->save();
+
+            $this->securityLogger->log(
+                'ACCOUNT_ACTIVATED',
+                'info',
+                $lockedUser->id,
+                $ipAddress,
+                "Account {$lockedUser->user_code} activated successfully."
+            );
+
+            return $lockedUser;
+        });
+    }
+
+    /**
+     * Evaluate anti-takeover and activation code guards; return an internal log reason or null if valid.
+     */
+    private function resolveFailureDetail(
+        ?User $user,
+        string $userCode,
+        string $email,
+        string $activationCode,
+    ): ?string {
+        if ($user === null) {
+            return "Activation attempted for unknown user_code '{$userCode}'.";
+        }
+
+        if (! hash_equals(strtolower(trim($user->email)), $email)) {
+            return "Activation email mismatch for '{$user->user_code}'.";
+        }
+
+        if ($user->is_banned) {
+            return "Activation blocked for banned account '{$user->user_code}'.";
+        }
+
+        if ($user->status !== 'pending') {
+            return "Activation blocked for non-pending account '{$user->user_code}' (status: {$user->status}).";
+        }
+
+        if (
+            $user->activation_code_hash === null
+            || $activationCode === ''
+            || ! hash_equals($user->activation_code_hash, hash('sha256', $activationCode))
+        ) {
+            return "Invalid activation code for '{$user->user_code}'.";
+        }
+
+        return null;
+    }
+}

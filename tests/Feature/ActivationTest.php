@@ -1,0 +1,276 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\IpLockout;
+use App\Models\SecurityLog;
+use App\Models\User;
+use App\Services\FieldEncryptionService;
+use App\Services\LockoutService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class ActivationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_pending_student_can_activate_with_trimmed_uppercase_code_and_paired_email(): void
+    {
+        $this->seed();
+
+        $this->get('/activate')->assertOk();
+
+        $response = $this->post('/activate', [
+            'user_code' => ' s26004 ',
+            'email' => 'S26004@EDU.MY',
+            'activation_code' => 'ACT-26004',
+            'id_number' => '040101-14-5678',
+            'phone' => '019-8765432',
+            'password' => 'Campus#2026Safe',
+            'password_confirmation' => 'Campus#2026Safe',
+        ]);
+
+        $response->assertRedirect('/login');
+        $response->assertSessionHas('status');
+
+        $student = User::where('user_code', 'S26004')->firstOrFail();
+        $this->assertSame('active', $student->status);
+        $this->assertNull($student->activation_code_hash);
+        $this->assertNotNull($student->password_hash);
+        $this->assertStringStartsWith('$argon2id$', $student->password_hash);
+        $this->assertTrue(Hash::check('Campus#2026Safe', $student->password_hash));
+
+        $this->assertNotSame('040101-14-5678', $student->id_number_encrypted);
+        $this->assertNotSame('019-8765432', $student->phone_encrypted);
+
+        $idPayload = json_decode((string) $student->id_number_encrypted, true);
+        $phonePayload = json_decode((string) $student->phone_encrypted, true);
+        $this->assertIsArray($idPayload);
+        $this->assertArrayHasKey('iv', $idPayload);
+        $this->assertArrayHasKey('tag', $idPayload);
+        $this->assertArrayHasKey('ciphertext', $idPayload);
+        $this->assertIsArray($phonePayload);
+        $this->assertArrayHasKey('iv', $phonePayload);
+        $this->assertArrayHasKey('tag', $phonePayload);
+        $this->assertArrayHasKey('ciphertext', $phonePayload);
+
+        $encryption = app(FieldEncryptionService::class);
+        $this->assertSame('040101-14-5678', $encryption->decrypt($student->id_number_encrypted));
+        $this->assertSame('019-8765432', $encryption->decrypt($student->phone_encrypted));
+
+        $this->assertDatabaseHas('security_logs', [
+            'user_id' => $student->id,
+            'event_type' => 'ACCOUNT_ACTIVATED',
+            'severity' => 'info',
+        ]);
+    }
+
+    public function test_wrong_activation_code_fails_and_logs_activation_fail(): void
+    {
+        $this->seed();
+        $student = User::where('user_code', 'S26004')->firstOrFail();
+
+        $response = $this->from('/activate')->post('/activate', [
+            'user_code' => 'S26004',
+            'email' => 's26004@edu.my',
+            'activation_code' => 'WRONG-CODE',
+            'id_number' => '040101-14-5678',
+            'phone' => '019-8765432',
+            'password' => 'Campus#2026Safe',
+            'password_confirmation' => 'Campus#2026Safe',
+        ]);
+
+        $response->assertRedirect('/activate');
+        $response->assertSessionHasErrors();
+
+        $student->refresh();
+        $this->assertSame('pending', $student->status);
+        $this->assertNull($student->password_hash);
+        $this->assertNotNull($student->activation_code_hash);
+
+        $this->assertDatabaseHas('security_logs', [
+            'user_id' => $student->id,
+            'event_type' => 'ACTIVATION_FAIL',
+            'severity' => 'warning',
+        ]);
+
+        $lockout = IpLockout::where('ip_address', '127.0.0.1')->firstOrFail();
+        $this->assertSame(1, $lockout->failed_attempts);
+    }
+
+    public function test_already_active_or_banned_account_cannot_be_hijacked_via_activate(): void
+    {
+        $this->seed();
+
+        $activeStudent = User::where('user_code', 'S26001')->firstOrFail();
+        $originalPasswordHash = $activeStudent->password_hash;
+        $originalIdEncrypted = $activeStudent->id_number_encrypted;
+        $originalPhoneEncrypted = $activeStudent->phone_encrypted;
+
+        $activeAttempt = $this->from('/activate')->post('/activate', [
+            'user_code' => 'S26001',
+            'email' => 's26001@edu.my',
+            'activation_code' => 'ANY-CODE',
+            'id_number' => '999999-99-9999',
+            'phone' => '010-0000000',
+            'password' => 'Attacker#2026Pass',
+            'password_confirmation' => 'Attacker#2026Pass',
+        ]);
+
+        $activeAttempt->assertRedirect('/activate');
+        $activeAttempt->assertSessionHasErrors();
+
+        $activeStudent->refresh();
+        $this->assertSame('active', $activeStudent->status);
+        $this->assertSame($originalPasswordHash, $activeStudent->password_hash);
+        $this->assertSame($originalIdEncrypted, $activeStudent->id_number_encrypted);
+        $this->assertSame($originalPhoneEncrypted, $activeStudent->phone_encrypted);
+
+        $this->assertDatabaseHas('security_logs', [
+            'user_id' => $activeStudent->id,
+            'event_type' => 'ACTIVATION_FAIL',
+        ]);
+
+        $bannedStudent = User::create([
+            'user_code' => 'S26099',
+            'name' => 'Banned Pending Student',
+            'email' => 's26099@edu.my',
+            'password_hash' => null,
+            'activation_code_hash' => hash('sha256', 'ACT-26099'),
+            'status' => 'pending',
+            'role' => 'student',
+            'programme' => 'BIT',
+            'is_banned' => true,
+        ]);
+
+        $bannedAttempt = $this->from('/activate')->post('/activate', [
+            'user_code' => 'S26099',
+            'email' => 's26099@edu.my',
+            'activation_code' => 'ACT-26099',
+            'id_number' => '040202-14-1111',
+            'phone' => '011-2233445',
+            'password' => 'Campus#2026Safe',
+            'password_confirmation' => 'Campus#2026Safe',
+        ]);
+
+        $bannedAttempt->assertRedirect('/activate');
+        $bannedAttempt->assertSessionHasErrors();
+
+        $bannedStudent->refresh();
+        $this->assertSame('pending', $bannedStudent->status);
+        $this->assertNull($bannedStudent->password_hash);
+        $this->assertNull($bannedStudent->id_number_encrypted);
+        $this->assertNull($bannedStudent->phone_encrypted);
+
+        $this->assertDatabaseHas('security_logs', [
+            'user_id' => $bannedStudent->id,
+            'event_type' => 'ACTIVATION_FAIL',
+        ]);
+    }
+
+    public function test_weak_password_is_rejected_on_activation(): void
+    {
+        $this->seed();
+        $student = User::where('user_code', 'S26004')->firstOrFail();
+
+        $response = $this->from('/activate')->post('/activate', [
+            'user_code' => 'S26004',
+            'email' => 's26004@edu.my',
+            'activation_code' => 'ACT-26004',
+            'id_number' => '040101-14-5678',
+            'phone' => '019-8765432',
+            'password' => 'weak',
+            'password_confirmation' => 'weak',
+        ]);
+
+        $response->assertRedirect('/activate');
+        $response->assertSessionHasErrors('password');
+
+        $errorMessage = session('errors')->first('password');
+        $this->assertSame('The password must be at least 10 characters.', $errorMessage);
+
+        $student->refresh();
+        $this->assertSame('pending', $student->status);
+        $this->assertNull($student->password_hash);
+
+        $containsCodeResponse = $this->from('/activate')->post('/activate', [
+            'user_code' => 'S26004',
+            'email' => 's26004@edu.my',
+            'activation_code' => 'ACT-26004',
+            'id_number' => '040101-14-5678',
+            'phone' => '019-8765432',
+            'password' => 'Campus@S26004!',
+            'password_confirmation' => 'Campus@S26004!',
+        ]);
+
+        $containsCodeResponse->assertSessionHasErrors('password');
+        $this->assertSame(
+            'The password must not contain your user code.',
+            session('errors')->first('password')
+        );
+    }
+
+    public function test_ip_lockout_blocks_activation_and_resets_after_expiry(): void
+    {
+        $this->seed();
+        $maxAttempts = (int) config('security.ip_max_attempts', 10);
+        $lockoutMinutes = (int) config('security.lockout_minutes', 5);
+
+        for ($i = 0; $i < $maxAttempts; $i++) {
+            $this->from('/activate')->post('/activate', [
+                'user_code' => 'S26004',
+                'email' => 's26004@edu.my',
+                'activation_code' => 'WRONG-CODE',
+                'id_number' => '040101-14-5678',
+                'phone' => '019-8765432',
+                'password' => 'Campus#2026Safe',
+                'password_confirmation' => 'Campus#2026Safe',
+            ])->assertSessionHasErrors();
+        }
+
+        $lockoutService = app(LockoutService::class);
+        $this->assertTrue($lockoutService->isIpLocked('127.0.0.1'));
+
+        $this->assertDatabaseHas('security_logs', [
+            'event_type' => 'IP_LOCKOUT',
+        ]);
+
+        // Even valid activation credentials are blocked while IP is locked
+        $blockedResponse = $this->from('/activate')->post('/activate', [
+            'user_code' => 'S26004',
+            'email' => 's26004@edu.my',
+            'activation_code' => 'ACT-26004',
+            'id_number' => '040101-14-5678',
+            'phone' => '019-8765432',
+            'password' => 'Campus#2026Safe',
+            'password_confirmation' => 'Campus#2026Safe',
+        ]);
+        $blockedResponse->assertSessionHasErrors();
+
+        $student = User::where('user_code', 'S26004')->firstOrFail();
+        $this->assertSame('pending', $student->status);
+
+        // Travel past lockout expiry and verify clean reset
+        $this->travel($lockoutMinutes + 1)->minutes();
+
+        $this->assertFalse($lockoutService->isIpLocked('127.0.0.1'));
+
+        $lockoutRow = IpLockout::where('ip_address', '127.0.0.1')->firstOrFail();
+        $this->assertSame(0, $lockoutRow->failed_attempts);
+        $this->assertNull($lockoutRow->locked_until);
+
+        $this->post('/activate', [
+            'user_code' => 'S26004',
+            'email' => 's26004@edu.my',
+            'activation_code' => 'ACT-26004',
+            'id_number' => '040101-14-5678',
+            'phone' => '019-8765432',
+            'password' => 'Campus#2026Safe',
+            'password_confirmation' => 'Campus#2026Safe',
+        ])->assertRedirect('/login');
+
+        $student->refresh();
+        $this->assertSame('active', $student->status);
+    }
+}
