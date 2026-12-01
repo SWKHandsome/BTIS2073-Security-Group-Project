@@ -2,11 +2,53 @@
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
-@source "../**/*.blade.php";
-@source "../**/*.js";
-@source "../**/*.vue";
+@source '../**/*.blade.php';
+@source '../**/*.js';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --font-mono: 'Cascadia Mono', 'Consolas', 'Liberation Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+
+    --color-campus-navy: #0F172A;
+    --color-campus-royal: #1E3A8A;
+    --color-campus-blue: #0369A1;
+    --color-campus-blue-hover: #075985;
+    --color-campus-bg: #F8FAFC;
+    --color-campus-surface: #FFFFFF;
+    --color-campus-muted: #F1F5F9;
+    --color-campus-border: #E2E8F0;
+}
+
+@layer base {
+    html {
+        font-family: var(--font-sans);
+        background-color: var(--color-campus-bg);
+        color: #0F172A;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+        min-height: 100dvh;
+        line-height: 1.5;
+    }
+
+    :focus-visible {
+        outline: 2px solid #0369A1;
+        outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
+.tabular-nums-data {
+    font-variant-numeric: tabular-nums;
 }

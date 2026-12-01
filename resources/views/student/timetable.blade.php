@@ -1,51 +1,65 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Timetable - Campus Portal</title>
-</head>
-<body>
-    <header>
-        <h1>My Course Timetable</h1>
-        <nav aria-label="Primary Navigation">
-            <a href="{{ route('dashboard') }}">Dashboard</a> |
-            <a href="{{ route('profile.show') }}">My Profile &amp; Security</a> |
-            <a href="{{ route('announcements.index') }}">Announcements</a> |
-            <a href="{{ route('student.timetable') }}">My Timetable</a> |
-            <a href="{{ route('student.grades.index') }}">My Grades</a>
-        </nav>
-    </header>
+@extends('layouts.app')
 
-    <main>
-        <p>Student: <strong>{{ $student->name }}</strong> ({{ $student->user_code }}) &mdash; Programme: <strong>{{ $student->programme }}</strong></p>
+@section('title', 'My Timetable')
+@section('heading', 'My Course Timetable')
+@section('subheading', 'Enrolled courses for your academic programme.')
+
+@section('content')
+    <div class="space-y-6">
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
+            <div class="text-sm text-slate-700">
+                Student: <strong class="font-semibold text-slate-900">{{ $student->name }}</strong>
+                (<span class="font-mono text-slate-800">{{ $student->user_code }}</span>)
+                &mdash; Programme: <strong class="font-semibold text-sky-900">{{ $student->programme }}</strong>
+            </div>
+            <span class="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-900 tabular-nums-data">
+                {{ $enrollments->count() }} Enrolled Course(s)
+            </span>
+        </div>
 
         @if ($enrollments->isEmpty())
-            <p>You are not enrolled in any courses yet.</p>
+            <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-600">
+                You are not enrolled in any courses yet.
+            </div>
         @else
-            <table>
-                <thead>
-                    <tr>
-                        <th>Course Code</th>
-                        <th>Course Name</th>
-                        <th>Programme</th>
-                        <th>Schedule</th>
-                        <th>Lecturer</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($enrollments as $enrollment)
-                        <tr>
-                            <td>{{ $enrollment->course?->course_code }}</td>
-                            <td>{{ $enrollment->course?->course_name }}</td>
-                            <td>{{ $enrollment->course?->programme }}</td>
-                            <td>{{ $enrollment->course?->schedule_info }}</td>
-                            <td>{{ $enrollment->course?->lecturer?->name ?? 'TBA' }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+            <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                            <tr>
+                                <th scope="col" class="px-5 py-3.5">Course Code</th>
+                                <th scope="col" class="px-5 py-3.5">Course Name</th>
+                                <th scope="col" class="px-5 py-3.5">Programme</th>
+                                <th scope="col" class="px-5 py-3.5">Schedule</th>
+                                <th scope="col" class="px-5 py-3.5">Lecturer</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200 bg-white">
+                            @foreach ($enrollments as $enrollment)
+                                <tr class="hover:bg-slate-50/70 transition-colors">
+                                    <td class="whitespace-nowrap px-5 py-4 font-mono text-xs font-bold text-sky-900">
+                                        {{ $enrollment->course?->course_code }}
+                                    </td>
+                                    <td class="px-5 py-4 font-medium text-slate-900">
+                                        {{ $enrollment->course?->course_name }}
+                                    </td>
+                                    <td class="whitespace-nowrap px-5 py-4">
+                                        <span class="inline-flex items-center rounded-md border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-800">
+                                            {{ $enrollment->course?->programme }}
+                                        </span>
+                                    </td>
+                                    <td class="px-5 py-4 text-slate-700">
+                                        {{ $enrollment->course?->schedule_info }}
+                                    </td>
+                                    <td class="whitespace-nowrap px-5 py-4 text-slate-700">
+                                        {{ $enrollment->course?->lecturer?->name ?? 'TBA' }}
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         @endif
-    </main>
-</body>
-</html>
+    </div>
+@endsection

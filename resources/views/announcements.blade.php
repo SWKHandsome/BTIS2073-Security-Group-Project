@@ -1,34 +1,28 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Campus Announcements - Campus Portal</title>
-</head>
-<body>
-    <header>
-        <h1>Campus Announcements</h1>
-        <nav aria-label="Primary Navigation">
-            <a href="{{ route('dashboard') }}">Dashboard</a> |
-            <a href="{{ route('profile.show') }}">My Profile &amp; Security</a> |
-            <a href="{{ route('announcements.index') }}">Announcements</a>
-            @if (auth()->user()?->role === 'student')
-                | <a href="{{ route('student.timetable') }}">My Timetable</a>
-                | <a href="{{ route('student.grades.index') }}">My Grades</a>
-            @endif
-        </nav>
-    </header>
+@extends('layouts.app')
 
-    <main>
+@section('title', 'Campus Announcements')
+@section('heading', 'Campus Announcements')
+@section('subheading', 'Official security advisories, academic schedules, and institutional bulletins.')
+
+@section('content')
+    <div class="space-y-4">
         @forelse ($announcements as $announcement)
-            <article>
-                <h2>{{ $announcement->title }}</h2>
-                <p>{{ $announcement->content }}</p>
-                <p><small>Posted by {{ $announcement->author?->name ?? 'Campus Administration' }} on {{ $announcement->created_at }}</small></p>
+            <article class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                    <h2 class="text-lg font-bold text-slate-900">{{ $announcement->title }}</h2>
+                    <span class="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-900">
+                        Official Notice
+                    </span>
+                </div>
+                <p class="mt-3 text-sm leading-relaxed text-slate-700 max-w-prose">{{ $announcement->content }}</p>
+                <p class="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-500">
+                    Posted by <span class="font-medium text-slate-700">{{ $announcement->author?->name ?? 'Campus Administration' }}</span> on <span class="font-mono">{{ $announcement->created_at }}</span>
+                </p>
             </article>
         @empty
-            <p>No campus announcements have been posted yet.</p>
+            <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-600">
+                No campus announcements have been posted yet.
+            </div>
         @endforelse
-    </main>
-</body>
-</html>
+    </div>
+@endsection
