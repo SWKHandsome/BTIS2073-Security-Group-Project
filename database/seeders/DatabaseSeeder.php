@@ -8,9 +8,9 @@ use App\Models\Enrollment;
 use App\Models\Grade;
 use App\Models\SecurityLog;
 use App\Models\User;
+use App\Services\FieldEncryptionService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
-use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        $encryption = app(FieldEncryptionService::class);
         $demoPasswordHash = Hash::driver('argon2id')->make('Campus@2026!');
 
         $admin = User::create([
@@ -29,8 +30,8 @@ class DatabaseSeeder extends Seeder
             'status' => 'active',
             'role' => 'admin',
             'programme' => null,
-            'id_number_encrypted' => $this->encryptField('780912-01-5521'),
-            'phone_encrypted' => $this->encryptField('012-7001001'),
+            'id_number_encrypted' => $encryption->encrypt('780912-01-5521'),
+            'phone_encrypted' => $encryption->encrypt('012-7001001'),
         ]);
 
         $lec1 = User::create([
@@ -41,8 +42,8 @@ class DatabaseSeeder extends Seeder
             'status' => 'active',
             'role' => 'lecturer',
             'programme' => null,
-            'id_number_encrypted' => $this->encryptField('840322-07-4412'),
-            'phone_encrypted' => $this->encryptField('012-7002001'),
+            'id_number_encrypted' => $encryption->encrypt('840322-07-4412'),
+            'phone_encrypted' => $encryption->encrypt('012-7002001'),
         ]);
 
         $lec2 = User::create([
@@ -53,8 +54,8 @@ class DatabaseSeeder extends Seeder
             'status' => 'active',
             'role' => 'lecturer',
             'programme' => null,
-            'id_number_encrypted' => $this->encryptField('821105-10-3389'),
-            'phone_encrypted' => $this->encryptField('012-7002002'),
+            'id_number_encrypted' => $encryption->encrypt('821105-10-3389'),
+            'phone_encrypted' => $encryption->encrypt('012-7002002'),
         ]);
 
         $s1 = User::create([
@@ -65,8 +66,8 @@ class DatabaseSeeder extends Seeder
             'status' => 'active',
             'role' => 'student',
             'programme' => 'BIT',
-            'id_number_encrypted' => $this->encryptField('020514-01-1234'),
-            'phone_encrypted' => $this->encryptField('012-3456789'),
+            'id_number_encrypted' => $encryption->encrypt('020514-01-1234'),
+            'phone_encrypted' => $encryption->encrypt('012-3456789'),
         ]);
 
         $s2 = User::create([
@@ -77,8 +78,8 @@ class DatabaseSeeder extends Seeder
             'status' => 'active',
             'role' => 'student',
             'programme' => 'BIT',
-            'id_number_encrypted' => $this->encryptField('020819-01-2345'),
-            'phone_encrypted' => $this->encryptField('013-4567890'),
+            'id_number_encrypted' => $encryption->encrypt('020819-01-2345'),
+            'phone_encrypted' => $encryption->encrypt('013-4567890'),
         ]);
 
         $s3 = User::create([
@@ -89,8 +90,8 @@ class DatabaseSeeder extends Seeder
             'status' => 'active',
             'role' => 'student',
             'programme' => 'BCS',
-            'id_number_encrypted' => $this->encryptField('030127-14-3456'),
-            'phone_encrypted' => $this->encryptField('014-5678901'),
+            'id_number_encrypted' => $encryption->encrypt('030127-14-3456'),
+            'phone_encrypted' => $encryption->encrypt('014-5678901'),
         ]);
 
         $s4 = User::create([
@@ -232,44 +233,5 @@ class DatabaseSeeder extends Seeder
             'severity' => 'warning',
             'detail' => 'Seeded baseline: Invalid password attempt for S26002.',
         ]);
-    }
-
-    /**
-     * Encrypt sensitive PII using AES-256-GCM before Task 2's FieldEncryptionService is wired in.
-     */
-    private function encryptField(string $plaintext): string
-    {
-        $configuredKey = (string) config('security.data_encryption_key');
-        $rawBase64 = str_starts_with($configuredKey, 'base64:')
-            ? substr($configuredKey, 7)
-            : $configuredKey;
-
-        $key = base64_decode($rawBase64, true);
-        if ($key === false || strlen($key) !== 32) {
-            throw new RuntimeException('DATA_ENCRYPTION_KEY must decode to exactly 32 bytes.');
-        }
-
-        $iv = random_bytes(12);
-        $tag = '';
-        $ciphertext = openssl_encrypt(
-            $plaintext,
-            'aes-256-gcm',
-            $key,
-            OPENSSL_RAW_DATA,
-            $iv,
-            $tag,
-            '',
-            16
-        );
-
-        if ($ciphertext === false || strlen($tag) !== 16) {
-            throw new RuntimeException('Failed to encrypt seeded PII field.');
-        }
-
-        return json_encode([
-            'iv' => base64_encode($iv),
-            'tag' => base64_encode($tag),
-            'ciphertext' => base64_encode($ciphertext),
-        ], JSON_THROW_ON_ERROR);
     }
 }
