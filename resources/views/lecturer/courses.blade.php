@@ -6,25 +6,30 @@
 
 @section('content')
     <div class="space-y-6">
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
-            <div class="text-sm text-slate-700">
-                Lecturer: <strong class="font-semibold text-slate-900">{{ $lecturer->name }}</strong>
-                (<span class="font-mono text-slate-800">{{ $lecturer->user_code }}</span>)
-            </div>
-            <span class="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-900 tabular-nums-data">
-                {{ $courses->count() }} Assigned Course(s)
-            </span>
-        </div>
+        <x-ui.section-card
+            aria-label="Teaching Courses"
+            :title="$lecturer->name . ' (' . $lecturer->user_code . ')'"
+            subtitle="Assigned academic modules"
+            :padding="$courses->isEmpty() ? 'normal' : 'none'"
+        >
+            <x-slot:icon>
+                <svg class="size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+                </svg>
+            </x-slot:icon>
 
-        @if ($courses->isEmpty())
-            <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-600">
-                You are not assigned to any courses yet.
-            </div>
-        @else
-            <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+            <x-slot:badge>
+                <x-ui.badge tone="info" class="tabular-nums-data">
+                    {{ $courses->count() }} Assigned Course(s)
+                </x-ui.badge>
+            </x-slot:badge>
+
+            @if ($courses->isEmpty())
+                <x-ui.empty-state message="You are not assigned to any courses yet." />
+            @else
                 <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                    <table class="min-w-full text-left text-sm">
+                        <thead class="ui-table-head text-xs font-semibold uppercase tracking-wider">
                             <tr>
                                 <th scope="col" class="px-5 py-3.5">Course Code</th>
                                 <th scope="col" class="px-5 py-3.5">Course Name</th>
@@ -34,28 +39,26 @@
                                 <th scope="col" class="px-5 py-3.5">Grades</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-200 bg-white">
+                        <tbody class="ui-table-body">
                             @foreach ($courses as $course)
-                                <tr class="hover:bg-slate-50/70 transition-colors">
-                                    <td class="whitespace-nowrap px-5 py-4 font-mono text-xs font-bold text-sky-900">
+                                <tr class="ui-table-row">
+                                    <td class="whitespace-nowrap px-5 py-4 font-mono text-xs font-bold text-[var(--color-accent-ink)]">
                                         {{ $course->course_code }}
                                     </td>
-                                    <td class="px-5 py-4 font-medium text-slate-900">
+                                    <td class="px-5 py-4 font-medium text-[var(--color-ink-primary)]">
                                         {{ $course->course_name }}
                                     </td>
                                     <td class="whitespace-nowrap px-5 py-4">
-                                        <span class="inline-flex items-center rounded-md border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-800">
-                                            {{ $course->programme }}
-                                        </span>
+                                        <x-ui.badge tone="neutral">{{ $course->programme }}</x-ui.badge>
                                     </td>
-                                    <td class="px-5 py-4 text-slate-700">
+                                    <td class="px-5 py-4 text-[var(--color-ink-secondary)]">
                                         {{ $course->schedule_info }}
                                     </td>
-                                    <td class="whitespace-nowrap px-5 py-4 font-mono font-semibold text-slate-900 tabular-nums-data">
+                                    <td class="whitespace-nowrap px-5 py-4 font-mono font-semibold text-[var(--color-ink-primary)] tabular-nums-data">
                                         {{ $course->enrollments_count }}
                                     </td>
                                     <td class="whitespace-nowrap px-5 py-4">
-                                        <a href="{{ route('lecturer.courses.grades', $course) }}" class="inline-flex min-h-11 items-center rounded-lg bg-sky-700 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-800 transition-colors">
+                                        <a href="{{ route('lecturer.courses.grades', $course) }}" class="ui-btn-primary px-4 py-2 text-xs">
                                             Manage Grades
                                         </a>
                                     </td>
@@ -64,7 +67,7 @@
                         </tbody>
                     </table>
                 </div>
-            </div>
-        @endif
+            @endif
+        </x-ui.section-card>
     </div>
 @endsection

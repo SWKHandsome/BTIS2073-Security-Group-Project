@@ -6,25 +6,31 @@
 
 @section('content')
     <div class="space-y-6">
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
-            <div class="text-sm text-slate-700">
-                Student: <strong class="font-semibold text-slate-900">{{ $student->name }}</strong>
-                (<span class="font-mono text-slate-800">{{ $student->user_code }}</span>)
-            </div>
-            <span class="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-900 tabular-nums-data">
-                {{ $grades->count() }} Graded Course(s)
-            </span>
-        </div>
+        <x-ui.section-card
+            aria-label="Academic Grades Record"
+            :title="$student->name . ' (' . $student->user_code . ')'"
+            subtitle="Verified assessment transcript"
+            :padding="$grades->isEmpty() ? 'normal' : 'none'"
+        >
+            <x-slot:icon>
+                <svg class="size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+                    <path d="M6 12v5c3 3 9 3 12 0v-5" />
+                </svg>
+            </x-slot:icon>
 
-        @if ($grades->isEmpty())
-            <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-600">
-                No grades have been recorded for your courses yet.
-            </div>
-        @else
-            <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+            <x-slot:badge>
+                <x-ui.badge tone="info" class="tabular-nums-data">
+                    {{ $grades->count() }} Graded Course(s)
+                </x-ui.badge>
+            </x-slot:badge>
+
+            @if ($grades->isEmpty())
+                <x-ui.empty-state message="No grades have been recorded for your courses yet." />
+            @else
                 <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                    <table class="min-w-full text-left text-sm">
+                        <thead class="ui-table-head text-xs font-semibold uppercase tracking-wider">
                             <tr>
                                 <th scope="col" class="px-5 py-3.5">Course Code</th>
                                 <th scope="col" class="px-5 py-3.5">Course Name</th>
@@ -34,28 +40,28 @@
                                 <th scope="col" class="px-5 py-3.5">Details</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-200 bg-white">
+                        <tbody class="ui-table-body">
                             @foreach ($grades as $grade)
-                                <tr class="hover:bg-slate-50/70 transition-colors">
-                                    <td class="whitespace-nowrap px-5 py-4 font-mono text-xs font-bold text-sky-900">
+                                <tr class="ui-table-row">
+                                    <td class="whitespace-nowrap px-5 py-4 font-mono text-xs font-bold text-[var(--color-accent-ink)]">
                                         {{ $grade->course?->course_code }}
                                     </td>
-                                    <td class="px-5 py-4 font-medium text-slate-900">
+                                    <td class="px-5 py-4 font-medium text-[var(--color-ink-primary)]">
                                         {{ $grade->course?->course_name }}
                                     </td>
-                                    <td class="whitespace-nowrap px-5 py-4 font-mono font-semibold text-slate-900 tabular-nums-data">
+                                    <td class="whitespace-nowrap px-5 py-4 font-mono font-semibold text-[var(--color-ink-primary)] tabular-nums-data">
                                         {{ $grade->score }}
                                     </td>
                                     <td class="whitespace-nowrap px-5 py-4">
-                                        <span class="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-xs font-bold text-emerald-900">
+                                        <x-ui.badge tone="success" class="font-mono font-bold">
                                             {{ $grade->grade_letter }}
-                                        </span>
+                                        </x-ui.badge>
                                     </td>
-                                    <td class="whitespace-nowrap px-5 py-4 text-slate-700">
+                                    <td class="whitespace-nowrap px-5 py-4 text-[var(--color-ink-secondary)]">
                                         {{ $grade->updatedBy?->name ?? 'Lecturer' }}
                                     </td>
                                     <td class="whitespace-nowrap px-5 py-4">
-                                        <a href="{{ route('student.grades.show', $grade) }}" class="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors">
+                                        <a href="{{ route('student.grades.show', $grade) }}" class="ui-btn-secondary px-3 py-1.5 text-xs">
                                             View Details
                                         </a>
                                     </td>
@@ -64,7 +70,7 @@
                         </tbody>
                     </table>
                 </div>
-            </div>
-        @endif
+            @endif
+        </x-ui.section-card>
     </div>
 @endsection
