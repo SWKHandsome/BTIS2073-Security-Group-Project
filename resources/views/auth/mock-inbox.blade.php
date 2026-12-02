@@ -4,41 +4,49 @@
 @section('container-width', 'max-w-3xl')
 
 @section('content')
-    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5">
-            <div>
-                <span class="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-900">
-                    Session-Isolated Demo Mailbox
-                </span>
-                <h1 class="mt-3 text-2xl font-bold tracking-tight text-slate-900">Mock Campus Email Inbox</h1>
-                <p class="mt-1 text-sm text-slate-600">Messages shown here are strictly scoped to your current verification or authenticated session.</p>
-            </div>
+    <x-ui.section-card
+        heading-tag="h1"
+        aria-label="Mock Campus Email Inbox"
+        title="Mock Campus Email Inbox"
+        subtitle="Messages shown here are strictly scoped to your current verification or authenticated session."
+    >
+        <x-slot:icon>
+            <svg class="size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect width="20" height="16" x="2" y="4" rx="2" />
+                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+            </svg>
+        </x-slot:icon>
 
+        <x-slot:badge>
+            <x-ui.badge tone="accent">Session-Isolated Demo Mailbox</x-ui.badge>
+        </x-slot:badge>
+
+        <x-slot:headerActions>
             @if (session('pending_2fa_user_id'))
-                <a href="{{ route('otp.show') }}" class="inline-flex min-h-11 items-center rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800 transition-colors">
+                <a href="{{ route('otp.show') }}" class="ui-btn-primary">
                     Return to 2FA Verification
                 </a>
             @elseif (auth()->check())
-                <a href="{{ route('dashboard') }}" class="inline-flex min-h-11 items-center rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800 transition-colors">
+                <a href="{{ route('dashboard') }}" class="ui-btn-primary">
                     Return to Dashboard
                 </a>
             @endif
-        </div>
+        </x-slot:headerActions>
 
-        <div class="mt-6 space-y-4">
+        <div class="space-y-4">
             @forelse ($emails as $email)
-                <article class="rounded-xl border border-slate-200 bg-slate-50 p-5">
-                    <h2 class="text-base font-bold text-slate-900">{{ $email->subject }}</h2>
-                    <p class="mt-1 text-xs text-slate-600">
-                        To: <span class="font-mono text-slate-800">{{ $email->recipient_email }}</span> | Sent: {{ $email->created_at }}
-                    </p>
-                    <pre class="mt-3 overflow-x-auto whitespace-pre-wrap rounded-lg border border-slate-200 bg-white p-4 font-mono text-sm leading-relaxed text-slate-800">{{ $email->body }}</pre>
-                </article>
+                <x-ui.notice-card
+                    :title="$email->subject"
+                    badge="OTP Mail"
+                    badge-tone="accent"
+                    :author="'To: ' . $email->recipient_email"
+                    :timestamp="$email->created_at"
+                >
+                    <pre class="overflow-x-auto whitespace-pre-wrap rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-subtle)] p-4 font-mono text-sm leading-relaxed text-[var(--color-ink-secondary)]">{{ $email->body }}</pre>
+                </x-ui.notice-card>
             @empty
-                <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-sm text-slate-600">
-                    No messages available in your inbox.
-                </div>
+                <x-ui.empty-state message="No messages available in your inbox." />
             @endforelse
         </div>
-    </div>
+    </x-ui.section-card>
 @endsection

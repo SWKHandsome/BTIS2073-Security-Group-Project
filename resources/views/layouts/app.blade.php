@@ -1,9 +1,9 @@
 @php
     $navUser = auth()->user();
     $roleBadgeClasses = match ($navUser?->role) {
-        'admin' => 'border-red-400/30 bg-red-950/60 text-red-200',
-        'lecturer' => 'border-amber-400/30 bg-amber-950/60 text-amber-200',
-        default => 'border-sky-400/30 bg-sky-950/60 text-sky-200',
+        'admin' => 'border-red-400/35 bg-red-950/70 text-red-200',
+        'lecturer' => 'border-amber-400/35 bg-amber-950/70 text-amber-200',
+        default => 'border-sky-400/35 bg-sky-950/70 text-sky-200',
     };
 @endphp
 <!DOCTYPE html>
@@ -14,12 +14,12 @@
     <title>@yield('title', 'Dashboard') &mdash; Secure Campus Portal</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-dvh bg-slate-50 text-slate-900 flex flex-col">
-    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-slate-900 focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg">
+<body class="min-h-dvh bg-[var(--color-canvas)] text-[var(--color-ink-primary)] flex flex-col">
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[var(--color-nav-shell)] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg">
         Skip to main content
     </a>
 
-    <header class="sticky top-0 z-30 border-b border-slate-800 bg-slate-900 text-white shadow-sm">
+    <header class="sticky top-0 z-30 border-b border-[var(--color-nav-border)] bg-[var(--color-nav-shell)] text-white shadow-sm">
         <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
             <div class="flex items-center gap-3 min-w-0">
                 <a href="{{ route('dashboard') }}" class="flex items-center gap-3 rounded-lg py-1 pr-2 text-white hover:text-sky-200 transition-colors">
@@ -50,6 +50,8 @@
                     <span>Idle limit:</span>
                     <span id="session-idle-value">{{ sprintf('%02d:00', (int) config('security.idle_timeout_minutes', 15)) }}</span>
                 </div>
+
+                <x-ui.theme-toggle />
 
                 @if ($navUser)
                     <div class="hidden sm:flex items-center gap-2 rounded-lg border border-slate-700/80 bg-slate-800/60 px-3 py-1.5">
@@ -93,12 +95,12 @@
         </div>
 
         @if ($navUser)
-            <nav id="primary-navigation-menu" data-nav-menu aria-label="Primary Navigation" class="hidden border-t border-slate-200 bg-white text-slate-700 lg:block">
+            <nav id="primary-navigation-menu" data-nav-menu aria-label="Primary Navigation" class="hidden border-t border-[var(--color-border-subtle)] bg-[var(--color-nav-surface)] text-[var(--color-ink-secondary)] lg:block">
                 <div class="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-2 sm:px-6 lg:flex-row lg:flex-nowrap lg:items-center lg:gap-1 lg:overflow-x-auto lg:px-8">
                     @php
                         $navLinkBase = 'inline-flex min-h-11 shrink-0 whitespace-nowrap items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors';
-                        $navActive = 'bg-sky-50 text-sky-900 font-semibold ring-1 ring-inset ring-sky-200';
-                        $navIdle = 'text-slate-700 hover:bg-slate-100 hover:text-slate-900';
+                        $navActive = 'bg-[var(--color-accent-soft)] text-[var(--color-accent-ink)] font-semibold ring-1 ring-inset ring-[var(--color-accent-border)]';
+                        $navIdle = 'text-[var(--color-ink-secondary)] hover:bg-[var(--color-surface-header)] hover:text-[var(--color-ink-primary)]';
                     @endphp
 
                     <a href="{{ route('dashboard') }}" class="{{ $navLinkBase }} {{ request()->routeIs('dashboard') ? $navActive : $navIdle }}">
@@ -200,9 +202,9 @@
             @hasSection('heading')
                 <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                     <div>
-                        <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">@yield('heading')</h1>
+                        <h1 class="text-2xl font-bold tracking-tight text-[var(--color-ink-primary)] sm:text-3xl">@yield('heading')</h1>
                         @hasSection('subheading')
-                            <p class="mt-1 text-sm text-slate-600">@yield('subheading')</p>
+                            <p class="mt-1 text-sm text-[var(--color-ink-muted)]">@yield('subheading')</p>
                         @endif
                     </div>
                     @yield('header-actions')
@@ -210,8 +212,8 @@
             @endif
 
             @if (session('status'))
-                <div role="status" aria-live="polite" class="mb-6 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 shadow-xs">
-                    <svg class="mt-0.5 size-5 shrink-0 text-emerald-700" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <div role="status" aria-live="polite" class="ui-alert--success mb-6 flex items-start gap-3 rounded-xl p-4 text-sm shadow-xs">
+                    <svg class="mt-0.5 size-5 shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="12" cy="12" r="10" />
                         <path d="m9 12 2 2 4-4" />
                     </svg>
@@ -220,8 +222,8 @@
             @endif
 
             @if ($errors->any())
-                <div role="alert" aria-live="assertive" class="mb-6 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 shadow-xs">
-                    <svg class="mt-0.5 size-5 shrink-0 text-red-700" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <div role="alert" aria-live="assertive" class="ui-alert--critical mb-6 flex items-start gap-3 rounded-xl p-4 text-sm shadow-xs">
+                    <svg class="mt-0.5 size-5 shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="12" cy="12" r="10" />
                         <line x1="12" x2="12" y1="8" y2="12" />
                         <line x1="12" x2="12.01" y1="16" y2="16" />
@@ -241,10 +243,10 @@
         </div>
     </main>
 
-    <footer class="border-t border-slate-200 bg-white py-4 text-xs text-slate-600">
+    <footer class="border-t border-[var(--color-border-subtle)] bg-[var(--color-surface)] py-4 text-xs text-[var(--color-ink-muted)]">
         <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:px-6 lg:px-8">
             <p>Secure Campus SSO &amp; Student Portal &bull; Session protected by HttpOnly cookie &amp; idle timeout enforcement</p>
-            <p class="font-mono text-[11px] text-slate-500">Strict CSP &bull; RBAC &amp; Policy Audited</p>
+            <p class="font-mono text-[11px] text-[var(--color-ink-muted)]">Strict CSP &bull; RBAC &amp; Policy Audited</p>
         </div>
     </footer>
 </body>
