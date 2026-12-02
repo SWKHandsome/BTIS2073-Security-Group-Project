@@ -214,6 +214,15 @@
                                                 </button>
                                             </form>
                                         @endif
+
+                                        @if ($account->status === 'pending' && ! $account->is_banned)
+                                            <form method="POST" action="{{ route('admin.users.reissue', $account) }}" data-confirm="Invalidate any previous activation code and issue a new one-time code for {{ $account->user_code }}?">
+                                                @csrf
+                                                <button type="submit" class="inline-flex min-h-11 items-center rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-950 hover:bg-amber-100 transition-colors cursor-pointer">
+                                                    Reissue Code
+                                                </button>
+                                            </form>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>

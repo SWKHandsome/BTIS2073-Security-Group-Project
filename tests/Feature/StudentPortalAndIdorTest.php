@@ -49,6 +49,8 @@ class StudentPortalAndIdorTest extends TestCase
 
         $profileResponse = $this->get('/profile');
         $profileResponse->assertOk();
+        $profileResponse->assertSee('sm:items-end', false);
+        $profileResponse->assertSee('flex min-h-11 items-center', false);
         $profileResponse->assertSee('**********1234');
         $profileResponse->assertSee('012-***-6789');
         $profileResponse->assertDontSee('020514-01-1234');

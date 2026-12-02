@@ -97,7 +97,13 @@ class AdminPortalTest extends TestCase
         $this->seed();
         $admin = $this->signInWithOtp('ADMIN001');
 
-        $this->get('/admin/users')->assertOk()->assertSee('ADMIN001');
+        $this->get('/admin/users')
+            ->assertOk()
+            ->assertSee('ADMIN001')
+            ->assertSee('lg:flex-nowrap', false)
+            ->assertSee('whitespace-nowrap', false)
+            ->assertSee('Security &amp; IDS', false)
+            ->assertSee('Manage Notices');
 
         $response = $this->post('/admin/users', [
             'name' => 'Farah Aziz',
@@ -546,5 +552,77 @@ class AdminPortalTest extends TestCase
             ]);
 
         $this->assertGuest();
+    }
+
+    public function test_admin_can_reissue_activation_code_for_pending_user_with_no_store_cache_and_old_code_invalidated(): void
+    {
+        $this->seed();
+        $admin = $this->signInWithOtp('ADMIN001');
+
+        $s4 = User::where('user_code', 'S26004')->firstOrFail();
+        $s5 = User::where('user_code', 'S26005')->firstOrFail();
+        $s1 = User::where('user_code', 'S26001')->firstOrFail();
+
+        // Active user cannot have activation code reissued
+        $this->from('/admin/users')
+            ->post("/admin/users/{$s1->id}/reissue-activation")
+            ->assertRedirect('/admin/users')
+            ->assertSessionHasErrors('user');
+
+        // Banned pending user cannot have activation code reissued
+        $s5->update(['is_banned' => true]);
+        $this->from('/admin/users')
+            ->post("/admin/users/{$s5->id}/reissue-activation")
+            ->assertRedirect('/admin/users')
+            ->assertSessionHasErrors('user');
+
+        // Reissuing for pending S26004 generates a new code, logs event, and sets Cache-Control: no-store on render
+        $reissueResponse = $this->post("/admin/users/{$s4->id}/reissue-activation");
+        $reissueResponse->assertRedirect('/admin/users');
+        $reissueResponse->assertSessionHas('provisioned_user');
+
+        $newCode = session('provisioned_user')['activation_code'] ?? '';
+        $this->assertMatchesRegularExpression('/^ACT-\d{6}$/', $newCode);
+        $this->assertNotSame('ACT-26004', $newCode);
+
+        $usersPage = $this->get('/admin/users');
+        $usersPage->assertOk();
+        $usersPage->assertSee($newCode);
+        $this->assertStringContainsString('no-store', strtolower((string) $usersPage->headers->get('Cache-Control')));
+
+        // Refreshing /admin/users no longer displays the one-time activation code
+        $refreshedPage = $this->get('/admin/users');
+        $refreshedPage->assertOk();
+        $refreshedPage->assertDontSee($newCode);
+
+        $this->assertDatabaseHas('security_logs', [
+            'user_id' => $admin->id,
+            'event_type' => 'ACTIVATION_CODE_REISSUED',
+            'severity' => 'info',
+        ]);
+
+        // Old ACT-26004 is rejected; new reissued code activates S26004
+        $this->post('/logout')->assertRedirect('/login');
+        $this->from('/activate')->post('/activate', [
+            'user_code' => 'S26004',
+            'email' => 's26004@edu.my',
+            'activation_code' => 'ACT-26004',
+            'id_number' => '040101-14-5678',
+            'phone' => '019-8765432',
+            'password' => 'Campus#2026Safe',
+            'password_confirmation' => 'Campus#2026Safe',
+        ])->assertRedirect('/activate')->assertSessionHasErrors('activation_code');
+
+        $this->post('/activate', [
+            'user_code' => 'S26004',
+            'email' => 's26004@edu.my',
+            'activation_code' => $newCode,
+            'id_number' => '040101-14-5678',
+            'phone' => '019-8765432',
+            'password' => 'Campus#2026Safe',
+            'password_confirmation' => 'Campus#2026Safe',
+        ])->assertRedirect('/login');
+
+        $this->assertSame('active', $s4->fresh()->status);
     }
 }

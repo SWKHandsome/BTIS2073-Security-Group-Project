@@ -70,13 +70,14 @@ class ActivationService
             ]
         )->validate();
 
-        $result = DB::transaction(function () use ($user, $data, $ipAddress): array {
+        $result = DB::transaction(function () use ($user, $data, $ipAddress, $activationCode): array {
             $lockedUser = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
 
             if (
                 $lockedUser->is_banned
                 || $lockedUser->status !== 'pending'
                 || $lockedUser->activation_code_hash === null
+                || ! hash_equals($lockedUser->activation_code_hash, hash('sha256', $activationCode))
             ) {
                 return [
                     'user' => null,

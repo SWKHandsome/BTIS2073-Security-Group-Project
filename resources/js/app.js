@@ -118,21 +118,39 @@ function initConfirmGuards() {
     });
 }
 
-function initMockInboxDrawer() {
-    const toggle = document.querySelector('[data-inbox-toggle]');
-    const panel = document.getElementById('mock-inbox-panel');
+function initMockInboxPopover() {
+    const container = document.querySelector('[data-mock-inbox-container]');
+    const toggle = document.querySelector('[data-mock-inbox-toggle]');
+    const popover = document.getElementById('mock-inbox-popover');
 
-    if (!toggle || !panel) {
+    if (!container || !toggle || !popover) {
         return;
     }
 
-    toggle.addEventListener('click', () => {
-        const isHidden = panel.classList.contains('hidden');
-        panel.classList.toggle('hidden', !isHidden);
-        toggle.setAttribute('aria-expanded', String(isHidden));
-        const label = toggle.querySelector('[data-inbox-toggle-label]');
-        if (label) {
-            label.textContent = isHidden ? 'Hide Campus Inbox' : 'Show Campus Inbox';
+    function setExpanded(expanded) {
+        popover.classList.toggle('hidden', !expanded);
+        toggle.setAttribute('aria-expanded', String(expanded));
+    }
+
+    toggle.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const isCurrentlyOpen = !popover.classList.contains('hidden');
+        setExpanded(!isCurrentlyOpen);
+    });
+
+    document.addEventListener('click', (event) => {
+        if (popover.classList.contains('hidden')) {
+            return;
+        }
+        if (event.target instanceof Node && !container.contains(event.target)) {
+            setExpanded(false);
+        }
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !popover.classList.contains('hidden')) {
+            setExpanded(false);
+            toggle.focus();
         }
     });
 }
@@ -293,6 +311,6 @@ document.addEventListener('DOMContentLoaded', () => {
     initPasswordToggles();
     initIdleCountdown();
     initConfirmGuards();
-    initMockInboxDrawer();
+    initMockInboxPopover();
     initSecurityDashboardPolling();
 });

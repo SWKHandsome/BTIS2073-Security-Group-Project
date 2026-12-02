@@ -81,7 +81,7 @@
                     aria-expanded="false"
                     aria-controls="primary-navigation-menu"
                     aria-label="Toggle navigation menu"
-                    class="inline-flex size-11 items-center justify-center rounded-lg border border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700 md:hidden cursor-pointer"
+                    class="inline-flex size-11 items-center justify-center rounded-lg border border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700 lg:hidden cursor-pointer"
                 >
                     <svg class="size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <line x1="4" x2="20" y1="12" y2="12" />
@@ -93,10 +93,10 @@
         </div>
 
         @if ($navUser)
-            <nav id="primary-navigation-menu" data-nav-menu aria-label="Primary Navigation" class="hidden border-t border-slate-200 bg-white text-slate-700 md:block">
-                <div class="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-2 sm:px-6 md:flex-row md:flex-wrap md:items-center md:gap-1.5 lg:px-8">
+            <nav id="primary-navigation-menu" data-nav-menu aria-label="Primary Navigation" class="hidden border-t border-slate-200 bg-white text-slate-700 lg:block">
+                <div class="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-2 sm:px-6 lg:flex-row lg:flex-nowrap lg:items-center lg:gap-1 lg:overflow-x-auto lg:px-8">
                     @php
-                        $navLinkBase = 'inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors';
+                        $navLinkBase = 'inline-flex min-h-11 shrink-0 whitespace-nowrap items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors';
                         $navActive = 'bg-sky-50 text-sky-900 font-semibold ring-1 ring-inset ring-sky-200';
                         $navIdle = 'text-slate-700 hover:bg-slate-100 hover:text-slate-900';
                     @endphp
@@ -116,7 +116,7 @@
                             <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
                             <circle cx="12" cy="7" r="4" />
                         </svg>
-                        <span>My Profile &amp; Security</span>
+                        <span>Profile &amp; Security</span>
                     </a>
 
                     <a href="{{ route('announcements.index') }}" class="{{ $navLinkBase }} {{ request()->routeIs('announcements.*') ? $navActive : $navIdle }}">
@@ -160,7 +160,7 @@
                                 <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
                                 <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                             </svg>
-                            <span>User Management</span>
+                            <span>Users</span>
                         </a>
 
                         <a href="{{ route('admin.courses.index') }}" class="{{ $navLinkBase }} {{ request()->routeIs('admin.courses.*') ? $navActive : $navIdle }}">
@@ -168,7 +168,7 @@
                                 <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
                                 <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
                             </svg>
-                            <span>Course Management</span>
+                            <span>Courses</span>
                         </a>
 
                         <a href="{{ route('admin.announcements.index') }}" class="{{ $navLinkBase }} {{ request()->routeIs('admin.announcements.*') ? $navActive : $navIdle }}">
@@ -178,7 +178,7 @@
                                 <line x1="16" x2="8" y1="13" y2="13" />
                                 <line x1="16" x2="8" y1="17" y2="17" />
                             </svg>
-                            <span>Manage Announcements</span>
+                            <span>Manage Notices</span>
                         </a>
 
                         <a href="{{ route('admin.security.index') }}" class="{{ $navLinkBase }} {{ request()->routeIs('admin.security.*') ? $navActive : $navIdle }}">
@@ -187,7 +187,7 @@
                                 <path d="M12 8v4" />
                                 <path d="M12 16h.01" />
                             </svg>
-                            <span>Security &amp; IDS Dashboard</span>
+                            <span>Security &amp; IDS</span>
                         </a>
                     @endif
                 </div>

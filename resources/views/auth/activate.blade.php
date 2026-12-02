@@ -13,47 +13,73 @@
                 <h1 class="mt-3 text-2xl font-bold tracking-tight text-slate-900">Campus Account Activation</h1>
                 <p class="mt-1 text-sm text-slate-600">Activate your pre-provisioned student or staff account and set your Argon2id password.</p>
             </div>
-            <a href="{{ route('login') }}" class="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors">
-                Back to Sign In
+            <a href="{{ route('login', $boundUser ? ['switch' => 1] : []) }}" class="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors">
+                {{ $boundUser ? 'Switch Account' : 'Back to Sign In' }}
             </a>
         </div>
 
         <form method="POST" action="{{ route('activate.store') }}" class="space-y-5">
             @csrf
 
-            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <div>
-                    <label for="user_code" class="block text-sm font-semibold text-slate-800">
-                        User Code <span class="text-red-700" aria-hidden="true">*</span>
-                    </label>
-                    <input
-                        id="user_code"
-                        name="user_code"
-                        type="text"
-                        value="{{ old('user_code') }}"
-                        required
-                        autocomplete="username"
-                        placeholder="e.g. S26004"
-                        class="mt-1.5 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-base text-slate-900 placeholder:font-sans placeholder:text-slate-400 shadow-2xs focus:border-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-700/20"
-                    >
+            @if ($boundUser)
+                <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-600">Bound Account Identity</p>
+                        <span class="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                            <svg class="size-3 text-slate-600" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                            </svg>
+                            Locked
+                        </span>
+                    </div>
+                    <dl class="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div>
+                            <dt class="text-xs font-medium text-slate-500">User Code</dt>
+                            <dd class="mt-1 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 font-mono text-sm font-bold text-slate-900">{{ $boundUser->user_code }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs font-medium text-slate-500">Campus Email</dt>
+                            <dd class="mt-1 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 font-mono text-sm font-semibold text-slate-800 break-all">{{ $boundUser->email }}</dd>
+                        </div>
+                    </dl>
+                    <p class="mt-2.5 text-xs text-slate-600">Automatically bound to your account and cannot be modified during activation.</p>
                 </div>
+            @else
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <div>
+                        <label for="user_code" class="block text-sm font-semibold text-slate-800">
+                            User Code <span class="text-red-700" aria-hidden="true">*</span>
+                        </label>
+                        <input
+                            id="user_code"
+                            name="user_code"
+                            type="text"
+                            value="{{ old('user_code') }}"
+                            required
+                            autocomplete="username"
+                            placeholder="e.g. S26004"
+                            class="mt-1.5 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-base text-slate-900 placeholder:font-sans placeholder:text-slate-400 shadow-2xs focus:border-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-700/20"
+                        >
+                    </div>
 
-                <div>
-                    <label for="email" class="block text-sm font-semibold text-slate-800">
-                        Campus Email <span class="text-red-700" aria-hidden="true">*</span>
-                    </label>
-                    <input
-                        id="email"
-                        name="email"
-                        type="email"
-                        value="{{ old('email') }}"
-                        required
-                        autocomplete="email"
-                        placeholder="e.g. s26004@edu.my"
-                        class="mt-1.5 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 shadow-2xs focus:border-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-700/20"
-                    >
+                    <div>
+                        <label for="email" class="block text-sm font-semibold text-slate-800">
+                            Campus Email <span class="text-red-700" aria-hidden="true">*</span>
+                        </label>
+                        <input
+                            id="email"
+                            name="email"
+                            type="email"
+                            value="{{ old('email') }}"
+                            required
+                            autocomplete="email"
+                            placeholder="e.g. s26004@edu.my"
+                            class="mt-1.5 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 shadow-2xs focus:border-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-700/20"
+                        >
+                    </div>
                 </div>
-            </div>
+            @endif
 
             <div>
                 <label for="activation_code" class="block text-sm font-semibold text-slate-800">

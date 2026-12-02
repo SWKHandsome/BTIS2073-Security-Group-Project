@@ -86,11 +86,13 @@
                 <form method="POST" action="{{ route('profile.phone.update') }}" class="mt-5 space-y-4">
                     @csrf
 
-                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-end">
                         <div>
-                            <label for="phone" class="block text-sm font-semibold text-slate-800">
-                                New Phone Number <span class="text-red-700" aria-hidden="true">*</span>
-                            </label>
+                            <div class="flex min-h-11 items-center">
+                                <label for="phone" class="block text-sm font-semibold text-slate-800">
+                                    New Phone Number <span class="text-red-700" aria-hidden="true">*</span>
+                                </label>
+                            </div>
                             <input
                                 id="phone"
                                 name="phone"
@@ -99,12 +101,12 @@
                                 required
                                 autocomplete="tel"
                                 placeholder="e.g. 019-1122334"
-                                class="mt-1.5 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-base text-slate-900 placeholder:font-sans placeholder:text-slate-400 focus:border-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-700/20"
+                                class="mt-1.5 block h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-base text-slate-900 placeholder:font-sans placeholder:text-slate-400 focus:border-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-700/20"
                             >
                         </div>
 
                         <div>
-                            <div class="flex items-center justify-between">
+                            <div class="flex min-h-11 items-center justify-between">
                                 <label for="phone_current_password" class="block text-sm font-semibold text-slate-800">
                                     Current Password <span class="text-red-700" aria-hidden="true">*</span>
                                 </label>
@@ -118,7 +120,7 @@
                                 type="password"
                                 required
                                 autocomplete="current-password"
-                                class="mt-1.5 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 focus:border-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-700/20"
+                                class="mt-1.5 block h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 focus:border-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-700/20"
                             >
                         </div>
                     </div>

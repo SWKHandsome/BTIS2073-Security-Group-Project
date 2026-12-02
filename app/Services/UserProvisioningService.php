@@ -108,6 +108,38 @@ class UserProvisioningService
     }
 
     /**
+     * Invalidate any previous activation code and issue a fresh one-time code for a pending account.
+     *
+     * @throws ValidationException
+     */
+    public function reissueActivationCode(User $targetUser, User $admin, string $ip): string
+    {
+        return DB::transaction(function () use ($targetUser, $admin, $ip): string {
+            $lockedUser = User::whereKey($targetUser->id)->lockForUpdate()->firstOrFail();
+
+            if ($lockedUser->is_banned || $lockedUser->status !== 'pending') {
+                throw ValidationException::withMessages([
+                    'user' => 'Only non-banned pending accounts can receive a reissued activation code.',
+                ]);
+            }
+
+            $activationCode = 'ACT-' . random_int(100000, 999999);
+            $lockedUser->activation_code_hash = hash('sha256', $activationCode);
+            $lockedUser->save();
+
+            $this->securityLogger->log(
+                'ACTIVATION_CODE_REISSUED',
+                'info',
+                $admin->id,
+                $ip,
+                "Admin {$admin->user_code} reissued one-time activation code for {$lockedUser->user_code}."
+            );
+
+            return $activationCode;
+        });
+    }
+
+    /**
      * Compute the next sequential user code for the given role prefix under lock.
      */
     private function nextUserCode(string $prefix): string

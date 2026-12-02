@@ -379,4 +379,111 @@ class ActivationTest extends TestCase
         $lockout = IpLockout::where('ip_address', '127.0.0.1')->firstOrFail();
         $this->assertSame(1, $lockout->failed_attempts);
     }
+
+    public function test_pending_login_redirect_binds_and_locks_user_code_and_email_on_activate(): void
+    {
+        $this->seed();
+        $s4 = User::where('user_code', 'S26004')->firstOrFail();
+        $s5 = User::where('user_code', 'S26005')->firstOrFail();
+
+        $loginRedirect = $this->post('/login', [
+            'identifier' => 'S26004',
+            'password' => 'anything',
+        ]);
+        $loginRedirect->assertRedirect('/activate');
+        $loginRedirect->assertSessionHas('pending_activation_user_id', $s4->id);
+
+        $activatePage = $this->get('/activate');
+        $activatePage->assertOk();
+        $activatePage->assertSee('S26004');
+        $activatePage->assertSee('s26004@edu.my');
+        $activatePage->assertDontSee('name="user_code"', false);
+        $activatePage->assertDontSee('name="email"', false);
+
+        // Tampered user_code/email in POST payload must be ignored; S26004 is enforced and S26005 stays pending
+        $this->from('/activate')->post('/activate', [
+            'user_code' => 'S26005',
+            'email' => 's26005@edu.my',
+            'activation_code' => 'ACT-26005',
+            'id_number' => '040101-14-5678',
+            'phone' => '019-8765432',
+            'password' => 'Campus#2026Safe',
+            'password_confirmation' => 'Campus#2026Safe',
+        ])->assertRedirect('/activate')->assertSessionHasErrors('activation_code');
+
+        $this->assertSame('pending', $s4->fresh()->status);
+        $this->assertSame('pending', $s5->fresh()->status);
+
+        // Valid activation with S26004's activation code succeeds without user_code/email in POST body
+        $this->post('/activate', [
+            'activation_code' => 'ACT-26004',
+            'id_number' => '040101-14-5678',
+            'phone' => '019-8765432',
+            'password' => 'Campus#2026Safe',
+            'password_confirmation' => 'Campus#2026Safe',
+        ])->assertRedirect('/login')->assertSessionMissing('pending_activation_user_id');
+
+        $this->assertSame('active', $s4->fresh()->status);
+
+        // Visiting /login?switch=1 clears any pending activation session binding
+        $this->post('/login', [
+            'identifier' => 'S26005',
+            'password' => 'anything',
+        ])->assertRedirect('/activate')->assertSessionHas('pending_activation_user_id', $s5->id);
+
+        $this->get('/login?switch=1')->assertOk()->assertSessionMissing('pending_activation_user_id');
+    }
+
+    public function test_concurrent_reissue_between_lookup_and_lock_rejects_stale_activation_code(): void
+    {
+        $this->seed();
+        $student = User::where('user_code', 'S26004')->firstOrFail();
+        $reissuedHash = hash('sha256', 'ACT-999999');
+
+        $simulatedReissue = false;
+        User::retrieved(function (User $retrieved) use (&$simulatedReissue, $reissuedHash): void {
+            if (! $simulatedReissue && $retrieved->user_code === 'S26004') {
+                $simulatedReissue = true;
+
+                // Simulate an admin reissuing the activation code between initial lookup and lockForUpdate().
+                DB::table('users')
+                    ->where('id', $retrieved->id)
+                    ->update([
+                        'activation_code_hash' => $reissuedHash,
+                    ]);
+            }
+        });
+
+        try {
+            $response = $this->from('/activate')->post('/activate', [
+                'user_code' => 'S26004',
+                'email' => 's26004@edu.my',
+                'activation_code' => 'ACT-26004',
+                'id_number' => '040101-14-5678',
+                'phone' => '019-8765432',
+                'password' => 'Campus#2026Safe',
+                'password_confirmation' => 'Campus#2026Safe',
+            ]);
+        } finally {
+            User::flushEventListeners();
+        }
+
+        $this->assertTrue($simulatedReissue);
+        $response->assertRedirect('/activate');
+        $response->assertSessionHasErrors('activation_code');
+
+        $student->refresh();
+        $this->assertSame('pending', $student->status);
+        $this->assertSame($reissuedHash, $student->activation_code_hash);
+        $this->assertNull($student->password_hash);
+
+        $this->assertDatabaseHas('security_logs', [
+            'user_id' => $student->id,
+            'event_type' => 'ACTIVATION_FAIL',
+            'severity' => 'warning',
+        ]);
+
+        $lockout = IpLockout::where('ip_address', '127.0.0.1')->firstOrFail();
+        $this->assertSame(1, $lockout->failed_attempts);
+    }
 }

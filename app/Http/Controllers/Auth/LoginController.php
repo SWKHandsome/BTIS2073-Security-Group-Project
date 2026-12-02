@@ -30,6 +30,10 @@ class LoginController extends Controller
             return redirect('/dashboard');
         }
 
+        if ($request->boolean('switch')) {
+            $request->session()->forget('pending_activation_user_id');
+        }
+
         return view('auth.login');
     }
 
@@ -104,6 +108,8 @@ class LoginController extends Controller
                 "Login redirected to activation for pending account {$user->user_code}."
             );
 
+            $request->session()->put('pending_activation_user_id', $user->id);
+
             return redirect()->route('activate.show')->with(
                 'status',
                 'Your account is pending activation. Please activate your campus account before signing in.'
@@ -151,6 +157,7 @@ class LoginController extends Controller
         }
 
         $request->session()->regenerate();
+        $request->session()->forget('pending_activation_user_id');
         $request->session()->put('pending_2fa_user_id', $user->id);
         $request->session()->put('2fa_verified', false);
         $request->session()->put('otp_resend_count', 0);

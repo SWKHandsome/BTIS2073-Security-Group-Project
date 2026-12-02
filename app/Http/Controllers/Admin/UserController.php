@@ -9,6 +9,7 @@ use App\Services\SecurityLogger;
 use App\Services\UserProvisioningService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -24,14 +25,21 @@ class UserController extends Controller
     /**
      * Display campus users with provisioning form and account status controls.
      */
-    public function index(Request $request): View
+    public function index(Request $request): View|Response
     {
         $users = User::orderBy('id')->get();
-
-        return view('admin.users', [
+        $viewData = [
             'admin' => $request->user(),
             'users' => $users,
-        ]);
+        ];
+
+        if ($request->session()->has('provisioned_user')) {
+            return response()
+                ->view('admin.users', $viewData)
+                ->header('Cache-Control', 'no-store, no-cache, must-revalidate');
+        }
+
+        return view('admin.users', $viewData);
     }
 
     /**
@@ -47,15 +55,45 @@ class UserController extends Controller
 
         $user = $result['user'];
 
+        return $this->redirectWithOneTimeCode(
+            $user,
+            $result['activation_code'],
+            "Account {$user->user_code} ({$user->email}) provisioned successfully."
+        );
+    }
+
+    /**
+     * Invalidate the previous activation code and issue a new one-time code for a pending user.
+     */
+    public function reissueActivation(Request $request, User $user): RedirectResponse
+    {
+        $activationCode = $this->userProvisioningService->reissueActivationCode(
+            $user,
+            $request->user(),
+            (string) $request->ip()
+        );
+
+        return $this->redirectWithOneTimeCode(
+            $user,
+            $activationCode,
+            "A new one-time activation code has been issued for {$user->user_code}."
+        );
+    }
+
+    /**
+     * Redirect to the user directory with one-time activation credentials flashed for a single render.
+     */
+    private function redirectWithOneTimeCode(User $user, string $activationCode, string $statusMessage): RedirectResponse
+    {
         return redirect()
             ->route('admin.users.index')
-            ->with('status', "Account {$user->user_code} ({$user->email}) provisioned successfully.")
+            ->with('status', $statusMessage)
             ->with('provisioned_user', [
                 'user_code' => $user->user_code,
                 'email' => $user->email,
                 'role' => $user->role,
                 'programme' => $user->programme,
-                'activation_code' => $result['activation_code'],
+                'activation_code' => $activationCode,
             ]);
     }
 

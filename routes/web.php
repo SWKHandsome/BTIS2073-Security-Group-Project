@@ -76,6 +76,7 @@ Route::middleware(['auth', '2fa.verified', 'not.banned', 'idle.timeout'])->group
         Route::post('/users/{user}/ban', [AdminUserController::class, 'ban'])->name('users.ban');
         Route::post('/users/{user}/unban', [AdminUserController::class, 'unban'])->name('users.unban');
         Route::post('/users/{user}/unlock', [AdminUserController::class, 'unlock'])->name('users.unlock');
+        Route::post('/users/{user}/reissue-activation', [AdminUserController::class, 'reissueActivation'])->name('users.reissue');
 
         Route::get('/courses', [AdminCourseController::class, 'index'])->name('courses.index');
         Route::post('/courses', [AdminCourseController::class, 'store'])->name('courses.store');

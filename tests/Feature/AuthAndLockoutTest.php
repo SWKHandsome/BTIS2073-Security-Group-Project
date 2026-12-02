@@ -250,6 +250,13 @@ class AuthAndLockoutTest extends TestCase
             'password' => 'Campus@2026!',
         ])->assertRedirect('/otp');
 
+        $otpPage = $this->get('/otp');
+        $otpPage->assertOk();
+        $otpPage->assertSee('data-mock-inbox-toggle', false);
+        $otpPage->assertSee('id="mock-inbox-popover"', false);
+        $otpPage->assertSee('max-w-lg', false);
+        $otpPage->assertSee('s26001@edu.my');
+
         $inboxResponse = $this->get('/mock-inbox');
         $inboxResponse->assertOk();
         $inboxResponse->assertSee('s26001@edu.my');
