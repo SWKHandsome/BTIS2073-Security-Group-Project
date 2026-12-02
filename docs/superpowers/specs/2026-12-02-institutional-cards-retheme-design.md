@@ -73,9 +73,9 @@ Tailwind CSS v4 `@theme` and `:root` custom properties will expose semantic toke
 | `--color-ink-secondary` | `#334155` | `#CBD5E1` | Body copy, table cells (`>= 9:1` contrast) |
 | `--color-ink-muted` | `#475569` | `#94A3B8` | Labels, metadata, helper text (`>= 5.5:1` contrast) |
 | `--color-border-subtle` | `#E2E8F0` | `#1E293B` | Card borders, table dividers |
-| `--color-border-strong` | `#CBD5E1` | `#334155` | Form inputs, secondary button borders |
-| `--color-accent` | `#0369A1` | `#0284C7` | Primary solid CTA fill (`#FFFFFF` text >= 4.5:1) |
-| `--color-accent-hover` | `#075985` | `#0369A1` | Primary CTA hover fill |
+| `--color-border-strong` | `#64748B` | `#64748B` | Form inputs, secondary button borders (`>= 3:1` UI contrast) |
+| `--color-accent` | `#0369A1` | `#0369A1` | Primary solid CTA fill (`#FFFFFF` text >= 5.9:1) |
+| `--color-accent-hover` | `#075985` | `#075985` | Primary CTA hover fill |
 | `--color-accent-ink` | `#0369A1` | `#38BDF8` | Text links, course codes, icon foregrounds |
 | `--color-accent-soft` | `#E0F2FE` | `rgba(14, 165, 233, 0.14)` | Icon wells, active nav pill, info badges |
 | `--color-focus-ring` | `#0369A1` | `#38BDF8` | `:focus-visible` 2px outline with 2px offset |

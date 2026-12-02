@@ -38,8 +38,8 @@ Derived from `ui-ux-pro-max` intelligence (`styles.csv`, `colors.csv`, `typograp
 | `--color-ink-secondary` | `#334155` | `#CBD5E1` | Body prose & table cells (`>= 9:1`) |
 | `--color-ink-muted` | `#475569` | `#94A3B8` | Labels & metadata (`>= 5.5:1`) |
 | `--color-border-subtle` | `#E2E8F0` | `#1E293B` | Card borders & table dividers |
-| `--color-border-strong` | `#CBD5E1` | `#334155` | Input & secondary button borders |
-| `--color-accent` / `--color-accent-hover` | `#0369A1` / `#075985` | `#0284C7` / `#0369A1` | Primary CTA fill (`#FFFFFF` text `>= 4.5:1`) |
+| `--color-border-strong` | `#64748B` | `#64748B` | Input & secondary button borders (`>= 3:1` UI contrast) |
+| `--color-accent` / `--color-accent-hover` | `#0369A1` / `#075985` | `#0369A1` / `#075985` | Primary CTA fill (`#FFFFFF` text `>= 5.9:1`) |
 | `--color-accent-ink` | `#0369A1` | `#38BDF8` | Links, course codes, focus rings |
 | `--color-focus-ring` | `#0369A1` | `#38BDF8` | `:focus-visible` 2px outline + 2px offset |
 

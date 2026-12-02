@@ -9,7 +9,7 @@
         <div class="lg:col-span-5">
             <x-ui.section-card
                 aria-label="Personal Details"
-                title="Identity &amp; Encrypted PII"
+                title="Identity & Encrypted PII"
                 subtitle="Sensitive fields remain masked until explicitly revealed."
                 class="flex h-full flex-col justify-between"
             >

@@ -16,7 +16,7 @@
             <x-ui.kpi-card
                 label="Critical Events"
                 :value="$severityCounts['critical']"
-                caption="Lockouts &amp; unauthorized access"
+                caption="Lockouts & unauthorized access"
                 tone="critical"
             >
                 <x-slot:icon>
@@ -31,7 +31,7 @@
             <x-ui.kpi-card
                 label="Warning Events"
                 :value="$severityCounts['warning']"
-                caption="Failed auth &amp; activation checks"
+                caption="Failed auth & activation checks"
                 tone="warning"
             >
                 <x-slot:icon>
@@ -46,7 +46,7 @@
             <x-ui.kpi-card
                 label="Informational Events"
                 :value="$severityCounts['info']"
-                caption="Verified logins &amp; audit trail"
+                caption="Verified logins & audit trail"
                 tone="success"
             >
                 <x-slot:icon>

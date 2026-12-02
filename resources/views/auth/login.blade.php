@@ -7,7 +7,7 @@
     <x-ui.section-card
         heading-tag="h1"
         aria-label="Campus Sign In"
-        title="Secure Campus SSO &amp; Student Portal"
+        title="Secure Campus SSO & Student Portal"
         subtitle="Sign in with your Institutional ID (e.g., S26001, LEC001, ADMIN001) or campus email."
     >
         <x-slot:icon>

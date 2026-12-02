@@ -9,7 +9,7 @@
         <x-ui.section-card
             aria-label="Account Summary"
             :title="'Welcome, ' . $user->name"
-            subtitle="Authenticated institutional identity &amp; role workspace"
+            subtitle="Authenticated institutional identity & role workspace"
         >
             <x-slot:icon>
                 <svg class="size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -136,7 +136,7 @@
                 <x-ui.action-card
                     :href="route('admin.security.index')"
                     category="Security Ops"
-                    title="Security &amp; IDS Dashboard"
+                    title="Security & IDS Dashboard"
                     description="Inspect audit logs, severity alerts, and IP lockouts."
                     tone="critical"
                 >

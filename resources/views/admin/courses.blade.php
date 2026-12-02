@@ -8,7 +8,7 @@
     <div class="space-y-6">
         <x-ui.section-card
             aria-label="Create Course"
-            title="Create New Course &amp; Auto-Enroll Students"
+            title="Create New Course & Auto-Enroll Students"
             subtitle="Creating a course automatically enrolls all active and pending students matching the selected programme."
         >
             <x-slot:icon>
