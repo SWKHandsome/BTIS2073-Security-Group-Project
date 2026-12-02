@@ -1,13 +1,75 @@
 import './bootstrap';
 
+const THEME_STORAGE_KEY = 'campus_theme';
+
 const SEVERITY_BADGE_MAP = {
-    critical: 'inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-800',
-    warning: 'inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800',
-    info: 'inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800',
+    critical: 'ui-badge ui-badge--critical',
+    warning: 'ui-badge ui-badge--warning',
+    info: 'ui-badge ui-badge--success',
 };
 
-const DEFAULT_BADGE_CLASS =
-    'inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700';
+const DEFAULT_BADGE_CLASS = 'ui-badge ui-badge--neutral';
+
+function resolvePreferredTheme() {
+    try {
+        const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+        if (stored === 'light' || stored === 'dark') {
+            return stored;
+        }
+    } catch {
+        // Ignore storage errors under restricted contexts
+    }
+
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        return 'dark';
+    }
+
+    return 'light';
+}
+
+function applyTheme(theme) {
+    const isDark = theme === 'dark';
+    document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+    document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+
+    const toggles = document.querySelectorAll('[data-theme-toggle]');
+    toggles.forEach((button) => {
+        button.setAttribute('aria-pressed', String(isDark));
+        button.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+
+        const sunIcon = button.querySelector('[data-theme-icon-sun]');
+        const moonIcon = button.querySelector('[data-theme-icon-moon]');
+        const label = button.querySelector('[data-theme-label]');
+
+        if (sunIcon) {
+            sunIcon.classList.toggle('hidden', !isDark);
+        }
+        if (moonIcon) {
+            moonIcon.classList.toggle('hidden', isDark);
+        }
+        if (label) {
+            label.textContent = isDark ? 'Light' : 'Dark';
+        }
+    });
+}
+
+function initThemeToggle() {
+    applyTheme(resolvePreferredTheme());
+
+    const toggles = document.querySelectorAll('[data-theme-toggle]');
+    toggles.forEach((button) => {
+        button.addEventListener('click', () => {
+            const current = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+            const next = current === 'dark' ? 'light' : 'dark';
+            try {
+                window.localStorage.setItem(THEME_STORAGE_KEY, next);
+            } catch {
+                // Ignore storage write errors
+            }
+            applyTheme(next);
+        });
+    });
+}
 
 function initMobileNavigation() {
     const toggle = document.querySelector('[data-nav-toggle]');
@@ -81,12 +143,7 @@ function initIdleCountdown() {
         }
 
         const isWarning = remainingSeconds <= 120;
-        badge.classList.toggle('border-slate-700', !isWarning);
-        badge.classList.toggle('bg-slate-800/80', !isWarning);
-        badge.classList.toggle('text-slate-200', !isWarning);
-        badge.classList.toggle('border-amber-400/50', isWarning);
-        badge.classList.toggle('bg-amber-950/70', isWarning);
-        badge.classList.toggle('text-amber-200', isWarning);
+        badge.classList.toggle('idle-badge--warning', isWarning);
     }
 
     renderCountdown();
@@ -224,7 +281,7 @@ function initSecurityDashboardPolling() {
             const emptyRow = document.createElement('tr');
             const emptyCell = document.createElement('td');
             emptyCell.colSpan = 6;
-            emptyCell.className = 'px-4 py-8 text-center text-sm text-slate-600';
+            emptyCell.className = 'px-4 py-8 text-center text-sm text-[var(--color-ink-muted)]';
             emptyCell.textContent = 'No security log entries match the selected filters.';
             emptyRow.appendChild(emptyCell);
             tbody.appendChild(emptyRow);
@@ -233,10 +290,10 @@ function initSecurityDashboardPolling() {
 
         payload.logs.forEach((entry) => {
             const row = document.createElement('tr');
-            row.className = 'hover:bg-slate-50/80 transition-colors';
+            row.className = 'ui-table-row';
 
             const timestampTd = document.createElement('td');
-            timestampTd.className = 'whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600 tabular-nums-data';
+            timestampTd.className = 'whitespace-nowrap px-4 py-3 font-mono text-xs text-[var(--color-ink-muted)] tabular-nums-data';
             timestampTd.textContent = entry.created_at || '-';
             row.appendChild(timestampTd);
 
@@ -246,22 +303,22 @@ function initSecurityDashboardPolling() {
             row.appendChild(severityTd);
 
             const eventTd = document.createElement('td');
-            eventTd.className = 'whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-slate-800';
+            eventTd.className = 'whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-[var(--color-ink-primary)]';
             eventTd.textContent = entry.event_type || '-';
             row.appendChild(eventTd);
 
             const userTd = document.createElement('td');
-            userTd.className = 'whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-700';
+            userTd.className = 'whitespace-nowrap px-4 py-3 font-mono text-xs text-[var(--color-ink-secondary)]';
             userTd.textContent = entry.user_code || 'System / Guest';
             row.appendChild(userTd);
 
             const ipTd = document.createElement('td');
-            ipTd.className = 'whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-700 tabular-nums-data';
+            ipTd.className = 'whitespace-nowrap px-4 py-3 font-mono text-xs text-[var(--color-ink-secondary)] tabular-nums-data';
             ipTd.textContent = entry.ip_address || '-';
             row.appendChild(ipTd);
 
             const detailTd = document.createElement('td');
-            detailTd.className = 'px-4 py-3 text-sm text-slate-700 break-words';
+            detailTd.className = 'px-4 py-3 text-sm text-[var(--color-ink-secondary)] break-words';
             detailTd.textContent = entry.detail || '';
             row.appendChild(detailTd);
 
@@ -306,7 +363,10 @@ function initSecurityDashboardPolling() {
     pollIntervalId = window.setInterval(pollLogs, 10000);
 }
 
+applyTheme(resolvePreferredTheme());
+
 document.addEventListener('DOMContentLoaded', () => {
+    initThemeToggle();
     initMobileNavigation();
     initPasswordToggles();
     initIdleCountdown();
