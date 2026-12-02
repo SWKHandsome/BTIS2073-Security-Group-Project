@@ -6,114 +6,185 @@
 
 @section('content')
     <div class="space-y-6">
-        <section aria-label="Account Summary" class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider text-sky-800">Authenticated Identity</p>
-                    <h2 class="mt-1 text-xl font-bold text-slate-900">Welcome, {{ $user->name }}</h2>
-                    <div class="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
-                        <span class="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs font-semibold text-slate-800">
-                            ID: {{ $user->user_code }}
-                        </span>
-                        <span class="inline-flex items-center rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-900">
-                            Role: {{ ucfirst($user->role) }}
-                        </span>
-                        @if ($user->programme)
-                            <span class="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-900">
-                                Programme: {{ $user->programme }}
-                            </span>
-                        @endif
-                    </div>
-                </div>
+        <x-ui.section-card
+            aria-label="Account Summary"
+            :title="'Welcome, ' . $user->name"
+            subtitle="Authenticated institutional identity &amp; role workspace"
+        >
+            <x-slot:icon>
+                <svg class="size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                </svg>
+            </x-slot:icon>
 
-                <div class="flex flex-wrap items-center gap-2">
-                    <a href="{{ route('profile.show') }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors">
-                        My Profile &amp; Security
+            <x-slot:headerActions>
+                <a href="{{ route('profile.show') }}" class="ui-btn-secondary">
+                    My Profile &amp; Security
+                </a>
+                @if ($user->role === 'lecturer')
+                    <a href="{{ route('lecturer.courses.index') }}" class="ui-btn-primary">
+                        Open Teaching Courses
                     </a>
-                    @if ($user->role === 'lecturer')
-                        <a href="{{ route('lecturer.courses.index') }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800 transition-colors">
-                            Open Teaching Courses
-                        </a>
-                    @elseif ($user->role === 'admin')
-                        <a href="{{ route('admin.security.index') }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 transition-colors">
-                            Security &amp; IDS Dashboard
-                        </a>
-                    @endif
-                </div>
+                @elseif ($user->role === 'admin')
+                    <a href="{{ route('admin.security.index') }}" class="ui-btn-navy">
+                        Security &amp; IDS Dashboard
+                    </a>
+                @endif
+            </x-slot:headerActions>
+
+            <div class="flex flex-wrap items-center gap-2.5 text-sm">
+                <x-ui.badge tone="neutral" class="font-mono">
+                    ID: {{ $user->user_code }}
+                </x-ui.badge>
+                <x-ui.badge tone="accent">
+                    Role: {{ ucfirst($user->role) }}
+                </x-ui.badge>
+                @if ($user->programme)
+                    <x-ui.badge tone="success">
+                        Programme: {{ $user->programme }}
+                    </x-ui.badge>
+                @endif
             </div>
-        </section>
+        </x-ui.section-card>
 
         @if ($user->role === 'student')
             <section aria-label="Student Quick Overview" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs flex items-center justify-between gap-4">
-                    <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Enrolled Courses</p>
-                        <p class="mt-2 text-3xl font-bold text-slate-900 tabular-nums-data">{{ $enrolledCount }}</p>
-                        <p class="mt-1 text-sm text-slate-600">Current semester programme modules</p>
-                    </div>
-                    <a href="{{ route('student.timetable') }}" class="inline-flex min-h-11 shrink-0 items-center rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800 transition-colors">
-                        View Timetable
-                    </a>
-                </div>
+                <x-ui.kpi-card
+                    label="Enrolled Courses"
+                    :value="$enrolledCount"
+                    caption="Current semester programme modules"
+                    tone="accent"
+                    :href="route('student.timetable')"
+                    link-label="View Timetable"
+                >
+                    <x-slot:icon>
+                        <svg class="size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+                            <line x1="16" x2="16" y1="2" y2="6" />
+                            <line x1="8" x2="8" y1="2" y2="6" />
+                            <line x1="3" x2="21" y1="10" y2="10" />
+                        </svg>
+                    </x-slot:icon>
+                </x-ui.kpi-card>
 
-                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs flex items-center justify-between gap-4">
-                    <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Published Grades</p>
-                        <p class="mt-2 text-3xl font-bold text-slate-900 tabular-nums-data">{{ $gradesCount }}</p>
-                        <p class="mt-1 text-sm text-slate-600">Verified assessment records</p>
-                    </div>
-                    <a href="{{ route('student.grades.index') }}" class="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors">
-                        View Grades
-                    </a>
-                </div>
+                <x-ui.kpi-card
+                    label="Published Grades"
+                    :value="$gradesCount"
+                    caption="Verified assessment records"
+                    tone="success"
+                    :href="route('student.grades.index')"
+                    link-label="View Grades"
+                >
+                    <x-slot:icon>
+                        <svg class="size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+                            <path d="M6 12v5c3 3 9 3 12 0v-5" />
+                        </svg>
+                    </x-slot:icon>
+                </x-ui.kpi-card>
             </section>
         @elseif ($user->role === 'admin')
             <section aria-label="Administrator Quick Links" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <a href="{{ route('admin.users.index') }}" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs hover:border-sky-300 hover:shadow-sm transition-all">
-                    <p class="text-sm font-bold text-slate-900">User Management</p>
-                    <p class="mt-1 text-xs text-slate-600">Provision accounts, ban/unban, and clear lockouts.</p>
-                </a>
-                <a href="{{ route('admin.courses.index') }}" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs hover:border-sky-300 hover:shadow-sm transition-all">
-                    <p class="text-sm font-bold text-slate-900">Course Management</p>
-                    <p class="mt-1 text-xs text-slate-600">Create courses, auto-enroll cohorts, and assign lecturers.</p>
-                </a>
-                <a href="{{ route('admin.announcements.index') }}" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs hover:border-sky-300 hover:shadow-sm transition-all">
-                    <p class="text-sm font-bold text-slate-900">Manage Announcements</p>
-                    <p class="mt-1 text-xs text-slate-600">Publish, edit, and remove campus-wide notices.</p>
-                </a>
-                <a href="{{ route('admin.security.index') }}" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs hover:border-sky-300 hover:shadow-sm transition-all">
-                    <p class="text-sm font-bold text-slate-900">Security &amp; IDS Dashboard</p>
-                    <p class="mt-1 text-xs text-slate-600">Inspect audit logs, severity alerts, and IP lockouts.</p>
-                </a>
+                <x-ui.action-card
+                    :href="route('admin.users.index')"
+                    category="Identity"
+                    title="User Management"
+                    description="Provision accounts, ban/unban, and clear lockouts."
+                    tone="accent"
+                >
+                    <x-slot:icon>
+                        <svg class="size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                            <circle cx="9" cy="7" r="4" />
+                            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                        </svg>
+                    </x-slot:icon>
+                </x-ui.action-card>
+
+                <x-ui.action-card
+                    :href="route('admin.courses.index')"
+                    category="Curriculum"
+                    title="Course Management"
+                    description="Create courses, auto-enroll cohorts, and assign lecturers."
+                    tone="royal"
+                >
+                    <x-slot:icon>
+                        <svg class="size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                        </svg>
+                    </x-slot:icon>
+                </x-ui.action-card>
+
+                <x-ui.action-card
+                    :href="route('admin.announcements.index')"
+                    category="Communications"
+                    title="Manage Announcements"
+                    description="Publish, edit, and remove campus-wide notices."
+                    tone="success"
+                >
+                    <x-slot:icon>
+                        <svg class="size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m3 11 18-5v12L3 14v-3z" />
+                            <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+                        </svg>
+                    </x-slot:icon>
+                </x-ui.action-card>
+
+                <x-ui.action-card
+                    :href="route('admin.security.index')"
+                    category="Security Ops"
+                    title="Security &amp; IDS Dashboard"
+                    description="Inspect audit logs, severity alerts, and IP lockouts."
+                    tone="critical"
+                >
+                    <x-slot:icon>
+                        <svg class="size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                            <path d="M12 8v4" />
+                            <path d="M12 16h.01" />
+                        </svg>
+                    </x-slot:icon>
+                </x-ui.action-card>
             </section>
         @endif
 
-        <section aria-label="Latest Announcements" class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
-                <div>
-                    <h2 class="text-lg font-bold text-slate-900">Latest Campus Announcements</h2>
-                    <p class="text-xs text-slate-600">Official communications from Campus Administration.</p>
-                </div>
-                <a href="{{ route('announcements.index') }}" class="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors">
+        <x-ui.section-card
+            aria-label="Latest Announcements"
+            title="Latest Campus Announcements"
+            subtitle="Official communications from Campus Administration."
+        >
+            <x-slot:icon>
+                <svg class="size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m3 11 18-5v12L3 14v-3z" />
+                    <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+                </svg>
+            </x-slot:icon>
+
+            <x-slot:headerActions>
+                <a href="{{ route('announcements.index') }}" class="ui-btn-secondary text-xs">
                     View All Announcements
                 </a>
-            </div>
+            </x-slot:headerActions>
 
-            <div class="mt-4 space-y-4">
+            <div class="space-y-4">
                 @forelse ($announcements as $announcement)
-                    <article class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-                        <h3 class="text-base font-bold text-slate-900">{{ $announcement->title }}</h3>
-                        <p class="mt-1.5 text-sm leading-relaxed text-slate-700 max-w-prose">{{ $announcement->content }}</p>
-                        <p class="mt-2 text-xs text-slate-500">
-                            Posted by <span class="font-medium text-slate-700">{{ $announcement->author?->name ?? 'Campus Administration' }}</span> on <span class="font-mono">{{ $announcement->created_at }}</span>
-                        </p>
-                    </article>
+                    <x-ui.notice-card
+                        heading-tag="h3"
+                        :title="$announcement->title"
+                        badge="Official Notice"
+                        badge-tone="info"
+                        :author="$announcement->author?->name ?? 'Campus Administration'"
+                        :timestamp="$announcement->created_at"
+                    >
+                        {{ $announcement->content }}
+                    </x-ui.notice-card>
                 @empty
-                    <p class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-600">
-                        No campus announcements available.
-                    </p>
+                    <x-ui.empty-state message="No campus announcements available." />
                 @endforelse
             </div>
-        </section>
+        </x-ui.section-card>
     </div>
 @endsection
