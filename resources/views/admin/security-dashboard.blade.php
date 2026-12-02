@@ -5,57 +5,110 @@
 @section('subheading', 'Real-time intrusion detection telemetry, active lockouts, and filterable audit log export.')
 
 @section('header-actions')
-    <span id="security-logs-last-updated" class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-900">
+    <x-ui.badge id="security-logs-last-updated" tone="success">
         Live Polling (10s)
-    </span>
+    </x-ui.badge>
 @endsection
 
 @section('content')
     <div class="space-y-6">
         <section aria-label="Security Summary" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            <div class="rounded-2xl border border-red-200 bg-white p-5 shadow-xs">
-                <p class="text-xs font-semibold uppercase tracking-wider text-red-800">Critical Events</p>
-                <p class="mt-2 text-3xl font-bold text-slate-900 tabular-nums-data">{{ $severityCounts['critical'] }}</p>
-                <p class="mt-1 text-xs text-slate-600">Lockouts &amp; unauthorized access</p>
-            </div>
+            <x-ui.kpi-card
+                label="Critical Events"
+                :value="$severityCounts['critical']"
+                caption="Lockouts &amp; unauthorized access"
+                tone="critical"
+            >
+                <x-slot:icon>
+                    <svg class="size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                        <path d="M12 8v4" />
+                        <path d="M12 16h.01" />
+                    </svg>
+                </x-slot:icon>
+            </x-ui.kpi-card>
 
-            <div class="rounded-2xl border border-amber-200 bg-white p-5 shadow-xs">
-                <p class="text-xs font-semibold uppercase tracking-wider text-amber-800">Warning Events</p>
-                <p class="mt-2 text-3xl font-bold text-slate-900 tabular-nums-data">{{ $severityCounts['warning'] }}</p>
-                <p class="mt-1 text-xs text-slate-600">Failed auth &amp; activation checks</p>
-            </div>
+            <x-ui.kpi-card
+                label="Warning Events"
+                :value="$severityCounts['warning']"
+                caption="Failed auth &amp; activation checks"
+                tone="warning"
+            >
+                <x-slot:icon>
+                    <svg class="size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+                        <path d="M12 9v4" />
+                        <path d="M12 17h.01" />
+                    </svg>
+                </x-slot:icon>
+            </x-ui.kpi-card>
 
-            <div class="rounded-2xl border border-emerald-200 bg-white p-5 shadow-xs">
-                <p class="text-xs font-semibold uppercase tracking-wider text-emerald-800">Informational Events</p>
-                <p class="mt-2 text-3xl font-bold text-slate-900 tabular-nums-data">{{ $severityCounts['info'] }}</p>
-                <p class="mt-1 text-xs text-slate-600">Verified logins &amp; audit trail</p>
-            </div>
+            <x-ui.kpi-card
+                label="Informational Events"
+                :value="$severityCounts['info']"
+                caption="Verified logins &amp; audit trail"
+                tone="success"
+            >
+                <x-slot:icon>
+                    <svg class="size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10" />
+                        <path d="m9 12 2 2 4-4" />
+                    </svg>
+                </x-slot:icon>
+            </x-ui.kpi-card>
 
-            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                <p class="text-xs font-semibold uppercase tracking-wider text-slate-600">Active Account Lockouts</p>
-                <p id="active-account-lockout-count" class="mt-2 text-3xl font-bold text-slate-900 tabular-nums-data">{{ $activeAccountLockouts->count() }}</p>
-                <p class="mt-1 text-xs text-slate-600">Accounts currently throttled</p>
-            </div>
+            <x-ui.kpi-card
+                label="Active Account Lockouts"
+                :value="$activeAccountLockouts->count()"
+                value-id="active-account-lockout-count"
+                caption="Accounts currently throttled"
+                tone="neutral"
+            >
+                <x-slot:icon>
+                    <svg class="size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                    </svg>
+                </x-slot:icon>
+            </x-ui.kpi-card>
 
-            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                <p class="text-xs font-semibold uppercase tracking-wider text-slate-600">Active IP Lockouts</p>
-                <p id="active-ip-lockout-count" class="mt-2 text-3xl font-bold text-slate-900 tabular-nums-data">{{ $activeIpLockouts->count() }}</p>
-                <p class="mt-1 text-xs text-slate-600">Source IPs currently blocked</p>
-            </div>
+            <x-ui.kpi-card
+                label="Active IP Lockouts"
+                :value="$activeIpLockouts->count()"
+                value-id="active-ip-lockout-count"
+                caption="Source IPs currently blocked"
+                tone="neutral"
+            >
+                <x-slot:icon>
+                    <svg class="size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10" />
+                        <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                        <path d="M2 12h20" />
+                    </svg>
+                </x-slot:icon>
+            </x-ui.kpi-card>
         </section>
 
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <section aria-label="Active Account Lockouts" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-                <div class="border-b border-slate-200 px-5 py-4">
-                    <h2 class="text-base font-bold text-slate-900">Active Account Lockouts</h2>
-                </div>
+            <x-ui.section-card
+                aria-label="Active Account Lockouts"
+                title="Active Account Lockouts"
+                subtitle="Per-account throttling isolations"
+                :padding="$activeAccountLockouts->isEmpty() ? 'normal' : 'none'"
+            >
+                <x-slot:icon>
+                    <svg class="size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                    </svg>
+                </x-slot:icon>
 
                 @if ($activeAccountLockouts->isEmpty())
-                    <p class="p-6 text-sm text-slate-600">No user accounts are currently locked.</p>
+                    <x-ui.empty-state message="No user accounts are currently locked." />
                 @else
                     <div class="overflow-x-auto">
-                        <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                            <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                        <table class="min-w-full text-left text-sm">
+                            <thead class="ui-table-head text-xs font-semibold uppercase tracking-wider">
                                 <tr>
                                     <th scope="col" class="px-4 py-3">User Code</th>
                                     <th scope="col" class="px-4 py-3">Name</th>
@@ -64,17 +117,17 @@
                                     <th scope="col" class="px-4 py-3">Action</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-slate-200 bg-white">
+                            <tbody class="ui-table-body">
                                 @foreach ($activeAccountLockouts as $lockedUser)
-                                    <tr>
-                                        <td class="whitespace-nowrap px-4 py-3 font-mono text-xs font-bold text-slate-900">{{ $lockedUser->user_code }}</td>
-                                        <td class="whitespace-nowrap px-4 py-3 text-slate-800">{{ $lockedUser->name }}</td>
-                                        <td class="whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-red-800 tabular-nums-data">{{ $lockedUser->failed_attempts }}</td>
-                                        <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600 tabular-nums-data">{{ $lockedUser->locked_until }}</td>
+                                    <tr class="ui-table-row">
+                                        <td class="whitespace-nowrap px-4 py-3 font-mono text-xs font-bold text-[var(--color-ink-primary)]">{{ $lockedUser->user_code }}</td>
+                                        <td class="whitespace-nowrap px-4 py-3 text-[var(--color-ink-secondary)]">{{ $lockedUser->name }}</td>
+                                        <td class="whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-[var(--color-critical-ink)] tabular-nums-data">{{ $lockedUser->failed_attempts }}</td>
+                                        <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-[var(--color-ink-muted)] tabular-nums-data">{{ $lockedUser->locked_until }}</td>
                                         <td class="whitespace-nowrap px-4 py-3">
                                             <form method="POST" action="{{ route('admin.users.unlock', $lockedUser) }}">
                                                 @csrf
-                                                <button type="submit" class="inline-flex min-h-11 items-center rounded-lg border border-sky-300 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-900 hover:bg-sky-100 transition-colors cursor-pointer">
+                                                <button type="submit" class="inline-flex min-h-11 items-center rounded-lg border border-[var(--color-accent-border)] bg-[var(--color-accent-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--color-accent-ink)] hover:opacity-90 transition-opacity cursor-pointer">
                                                     Unlock Account
                                                 </button>
                                             </form>
@@ -85,19 +138,28 @@
                         </table>
                     </div>
                 @endif
-            </section>
+            </x-ui.section-card>
 
-            <section aria-label="Active IP Lockouts" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-                <div class="border-b border-slate-200 px-5 py-4">
-                    <h2 class="text-base font-bold text-slate-900">Active IP Lockouts</h2>
-                </div>
+            <x-ui.section-card
+                aria-label="Active IP Lockouts"
+                title="Active IP Lockouts"
+                subtitle="Source-IP brute-force blocks"
+                :padding="$activeIpLockouts->isEmpty() ? 'normal' : 'none'"
+            >
+                <x-slot:icon>
+                    <svg class="size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10" />
+                        <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                        <path d="M2 12h20" />
+                    </svg>
+                </x-slot:icon>
 
                 @if ($activeIpLockouts->isEmpty())
-                    <p class="p-6 text-sm text-slate-600">No IP addresses are currently locked.</p>
+                    <x-ui.empty-state message="No IP addresses are currently locked." />
                 @else
                     <div class="overflow-x-auto">
-                        <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                            <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                        <table class="min-w-full text-left text-sm">
+                            <thead class="ui-table-head text-xs font-semibold uppercase tracking-wider">
                                 <tr>
                                     <th scope="col" class="px-4 py-3">IP Address</th>
                                     <th scope="col" class="px-4 py-3">Failed Attempts</th>
@@ -105,16 +167,16 @@
                                     <th scope="col" class="px-4 py-3">Action</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-slate-200 bg-white">
+                            <tbody class="ui-table-body">
                                 @foreach ($activeIpLockouts as $ipLockout)
-                                    <tr>
-                                        <td class="whitespace-nowrap px-4 py-3 font-mono text-xs font-bold text-slate-900 tabular-nums-data">{{ $ipLockout->ip_address }}</td>
-                                        <td class="whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-red-800 tabular-nums-data">{{ $ipLockout->failed_attempts }}</td>
-                                        <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600 tabular-nums-data">{{ $ipLockout->locked_until }}</td>
+                                    <tr class="ui-table-row">
+                                        <td class="whitespace-nowrap px-4 py-3 font-mono text-xs font-bold text-[var(--color-ink-primary)] tabular-nums-data">{{ $ipLockout->ip_address }}</td>
+                                        <td class="whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-[var(--color-critical-ink)] tabular-nums-data">{{ $ipLockout->failed_attempts }}</td>
+                                        <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-[var(--color-ink-muted)] tabular-nums-data">{{ $ipLockout->locked_until }}</td>
                                         <td class="whitespace-nowrap px-4 py-3">
                                             <form method="POST" action="{{ route('admin.security.ip.unlock', $ipLockout) }}">
                                                 @csrf
-                                                <button type="submit" class="inline-flex min-h-11 items-center rounded-lg border border-sky-300 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-900 hover:bg-sky-100 transition-colors cursor-pointer">
+                                                <button type="submit" class="inline-flex min-h-11 items-center rounded-lg border border-[var(--color-accent-border)] bg-[var(--color-accent-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--color-accent-ink)] hover:opacity-90 transition-opacity cursor-pointer">
                                                     Unlock IP
                                                 </button>
                                             </form>
@@ -125,50 +187,61 @@
                         </table>
                     </div>
                 @endif
-            </section>
+            </x-ui.section-card>
         </div>
 
-        <section aria-label="Recent Security Alerts" class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-            <div class="flex items-center justify-between gap-3 border-b border-slate-200 pb-4">
-                <div>
-                    <h2 class="text-base font-bold text-slate-900">Recent High-Severity Alerts</h2>
-                    <p class="text-xs text-slate-600">Latest warning and critical IDS detections. Signed in as Administrator: <strong class="font-semibold text-slate-800">{{ $admin->name }}</strong> ({{ $admin->user_code }})</p>
-                </div>
-            </div>
+        <x-ui.section-card
+            aria-label="Recent Security Alerts"
+            title="Recent High-Severity Alerts"
+            :subtitle="'Latest warning and critical IDS detections. Signed in as Administrator: ' . $admin->name . ' (' . $admin->user_code . ')'"
+        >
+            <x-slot:icon>
+                <svg class="size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    <path d="M12 8v4" />
+                    <path d="M12 16h.01" />
+                </svg>
+            </x-slot:icon>
 
             @if ($criticalAlerts->isEmpty())
-                <p class="mt-4 text-sm text-slate-600">No warning or critical security alerts recorded.</p>
+                <x-ui.empty-state message="No warning or critical security alerts recorded." />
             @else
-                <ul class="mt-4 space-y-2.5">
+                <ul class="space-y-2.5">
                     @foreach ($criticalAlerts as $alert)
-                        @php
-                            $alertBadge = $alert->severity === 'critical'
-                                ? 'border-red-200 bg-red-50 text-red-800'
-                                : 'border-amber-200 bg-amber-50 text-amber-800';
-                        @endphp
-                        <li class="flex flex-wrap items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-sm text-slate-800">
-                            <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold {{ $alertBadge }}">
+                        <li class="flex flex-wrap items-start gap-2.5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-subtle)] px-4 py-3 text-sm text-[var(--color-ink-secondary)]">
+                            <x-ui.badge :tone="$alert->severity === 'critical' ? 'critical' : 'warning'" class="font-bold">
                                 {{ strtoupper($alert->severity) }}
-                            </span>
-                            <span class="font-mono text-xs text-slate-500 tabular-nums-data pt-0.5">{{ $alert->created_at }}</span>
-                            <span class="font-mono text-xs font-bold text-slate-900 pt-0.5">{{ $alert->event_type }}</span>
-                            <span class="font-mono text-xs text-slate-600 pt-0.5">({{ $alert->user?->user_code ?? 'Unknown User' }} @ {{ $alert->ip_address ?? 'N/A' }})</span>
-                            <span class="text-slate-700">{{ $alert->detail }}</span>
+                            </x-ui.badge>
+                            <span class="font-mono text-xs text-[var(--color-ink-muted)] tabular-nums-data pt-0.5">{{ $alert->created_at }}</span>
+                            <span class="font-mono text-xs font-bold text-[var(--color-ink-primary)] pt-0.5">{{ $alert->event_type }}</span>
+                            <span class="font-mono text-xs text-[var(--color-ink-muted)] pt-0.5">({{ $alert->user?->user_code ?? 'Unknown User' }} @ {{ $alert->ip_address ?? 'N/A' }})</span>
+                            <span class="text-[var(--color-ink-secondary)]">{{ $alert->detail }}</span>
                         </li>
                     @endforeach
                 </ul>
             @endif
-        </section>
+        </x-ui.section-card>
 
-        <section aria-label="Security Audit Log Explorer" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-            <div class="border-b border-slate-200 p-6">
-                <h2 class="text-lg font-bold text-slate-900">Security Audit Logs</h2>
-                <p class="mt-1 text-xs text-slate-600">Filter by severity, event category, or client IP address, or export the filtered audit trail to CSV.</p>
+        <x-ui.section-card
+            aria-label="Security Audit Log Explorer"
+            title="Security Audit Logs"
+            subtitle="Filter by severity, event category, or client IP address, or export the filtered audit trail to CSV."
+            padding="none"
+        >
+            <x-slot:icon>
+                <svg class="size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="16" x2="8" y1="13" y2="13" />
+                    <line x1="16" x2="8" y1="17" y2="17" />
+                </svg>
+            </x-slot:icon>
 
-                <form id="security-filter-form" method="GET" action="{{ route('admin.security.index') }}" class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-end">
+            <div class="border-b border-[var(--color-border-subtle)] p-5 sm:p-6">
+                <form id="security-filter-form" method="GET" action="{{ route('admin.security.index') }}" class="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-end">
                     <div class="sm:col-span-3">
-                        <label for="severity" class="block text-xs font-semibold text-slate-700">Severity</label>
-                        <select id="severity" name="severity" class="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-700/20">
+                        <label for="severity" class="block text-xs font-semibold text-[var(--color-ink-secondary)]">Severity</label>
+                        <select id="severity" name="severity" class="ui-input mt-1">
                             <option value="">All Severities</option>
                             <option value="critical" @selected($filters['severity'] === 'critical')>Critical</option>
                             <option value="warning" @selected($filters['severity'] === 'warning')>Warning</option>
@@ -177,8 +250,8 @@
                     </div>
 
                     <div class="sm:col-span-3">
-                        <label for="event_type" class="block text-xs font-semibold text-slate-700">Event Type</label>
-                        <select id="event_type" name="event_type" class="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-700/20">
+                        <label for="event_type" class="block text-xs font-semibold text-[var(--color-ink-secondary)]">Event Type</label>
+                        <select id="event_type" name="event_type" class="ui-input mt-1">
                             <option value="">All Event Types</option>
                             @foreach ($eventTypes as $eventType)
                                 <option value="{{ $eventType }}" @selected($filters['event_type'] === $eventType)>{{ $eventType }}</option>
@@ -187,25 +260,25 @@
                     </div>
 
                     <div class="sm:col-span-3">
-                        <label for="ip_address" class="block text-xs font-semibold text-slate-700">IP Address</label>
+                        <label for="ip_address" class="block text-xs font-semibold text-[var(--color-ink-secondary)]">IP Address</label>
                         <input
                             id="ip_address"
                             name="ip_address"
                             type="text"
                             value="{{ $filters['ip_address'] }}"
                             placeholder="e.g. 192.168.1.45"
-                            class="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 placeholder:font-sans placeholder:text-slate-400 focus:border-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-700/20"
+                            class="ui-input mt-1 font-mono placeholder:font-sans"
                         >
                     </div>
 
                     <div class="sm:col-span-3 flex flex-wrap items-center gap-2">
-                        <button type="submit" class="inline-flex min-h-11 items-center rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition-colors cursor-pointer">
+                        <button type="submit" class="ui-btn-navy px-4 py-2 text-xs">
                             Apply Filters
                         </button>
-                        <a href="{{ route('admin.security.index') }}" class="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors">
+                        <a href="{{ route('admin.security.index') }}" class="ui-btn-secondary px-3.5 py-2 text-xs">
                             Reset
                         </a>
-                        <a href="{{ route('admin.security.export', array_filter($filters)) }}" class="inline-flex min-h-11 items-center rounded-lg border border-sky-300 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-sky-900 hover:bg-sky-100 transition-colors">
+                        <a href="{{ route('admin.security.export', array_filter($filters)) }}" class="inline-flex min-h-11 items-center rounded-lg border border-[var(--color-accent-border)] bg-[var(--color-accent-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--color-accent-ink)] hover:opacity-90 transition-opacity">
                             Export Filtered CSV
                         </a>
                     </div>
@@ -213,8 +286,8 @@
             </div>
 
             <div class="overflow-x-auto">
-                <table id="security-logs-table" data-logs-url="{{ route('admin.security.logs') }}" class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                <table id="security-logs-table" data-logs-url="{{ route('admin.security.logs') }}" class="min-w-full text-left text-sm">
+                    <thead class="ui-table-head text-xs font-semibold uppercase tracking-wider">
                         <tr>
                             <th scope="col" class="px-4 py-3.5">Timestamp</th>
                             <th scope="col" class="px-4 py-3.5">Severity</th>
@@ -224,35 +297,33 @@
                             <th scope="col" class="px-4 py-3.5">Detail</th>
                         </tr>
                     </thead>
-                    <tbody id="security-logs-body" class="divide-y divide-slate-200 bg-white">
+                    <tbody id="security-logs-body" class="ui-table-body">
                         @forelse ($logs as $log)
                             @php
-                                $logBadge = match ($log->severity) {
-                                    'critical' => 'border-red-200 bg-red-50 text-red-800',
-                                    'warning' => 'border-amber-200 bg-amber-50 text-amber-800',
-                                    default => 'border-emerald-200 bg-emerald-50 text-emerald-800',
+                                $logTone = match ($log->severity) {
+                                    'critical' => 'critical',
+                                    'warning' => 'warning',
+                                    default => 'success',
                                 };
                             @endphp
-                            <tr class="hover:bg-slate-50/80 transition-colors">
-                                <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600 tabular-nums-data">{{ $log->created_at }}</td>
+                            <tr class="ui-table-row">
+                                <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-[var(--color-ink-muted)] tabular-nums-data">{{ $log->created_at }}</td>
                                 <td class="whitespace-nowrap px-4 py-3">
-                                    <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold {{ $logBadge }}">
-                                        {{ strtoupper($log->severity) }}
-                                    </span>
+                                    <x-ui.badge :tone="$logTone">{{ strtoupper($log->severity) }}</x-ui.badge>
                                 </td>
-                                <td class="whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-slate-800">{{ $log->event_type }}</td>
-                                <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-700">{{ $log->user?->user_code ?? 'System / Guest' }}</td>
-                                <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-700 tabular-nums-data">{{ $log->ip_address ?? '-' }}</td>
-                                <td class="px-4 py-3 text-sm text-slate-700 break-words">{{ $log->detail }}</td>
+                                <td class="whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-[var(--color-ink-primary)]">{{ $log->event_type }}</td>
+                                <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-[var(--color-ink-secondary)]">{{ $log->user?->user_code ?? 'System / Guest' }}</td>
+                                <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-[var(--color-ink-secondary)] tabular-nums-data">{{ $log->ip_address ?? '-' }}</td>
+                                <td class="px-4 py-3 text-sm text-[var(--color-ink-secondary)] break-words">{{ $log->detail }}</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-4 py-8 text-center text-sm text-slate-600">No security log entries match the selected filters.</td>
+                                <td colspan="6" class="px-4 py-8 text-center text-sm text-[var(--color-ink-muted)]">No security log entries match the selected filters.</td>
                             </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
-        </section>
+        </x-ui.section-card>
     </div>
 @endsection

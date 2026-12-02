@@ -6,16 +6,28 @@
 
 @section('content')
     <div class="space-y-6">
-        <section aria-label="Publish Announcement" class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-            <h2 class="text-lg font-bold text-slate-900">Publish New Announcement</h2>
-            <p class="mt-1 text-xs text-slate-600">Signed in as Administrator: <strong class="font-semibold text-slate-800">{{ $admin->name }}</strong> (<span class="font-mono">{{ $admin->user_code }}</span>)</p>
+        <x-ui.section-card
+            aria-label="Publish Announcement"
+            title="Publish New Announcement"
+            :subtitle="'Signed in as Administrator: ' . $admin->name . ' (' . $admin->user_code . ')'"
+        >
+            <x-slot:icon>
+                <svg class="size-5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m3 11 18-5v12L3 14v-3z" />
+                    <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+                </svg>
+            </x-slot:icon>
 
-            <form method="POST" action="{{ route('admin.announcements.store') }}" class="mt-5 space-y-4">
+            <x-slot:badge>
+                <x-ui.badge tone="info">Campus Broadcast</x-ui.badge>
+            </x-slot:badge>
+
+            <form method="POST" action="{{ route('admin.announcements.store') }}" class="space-y-4">
                 @csrf
 
                 <div>
-                    <label for="title" class="block text-sm font-semibold text-slate-800">
-                        Title <span class="text-red-700" aria-hidden="true">*</span>
+                    <label for="title" class="block text-sm font-semibold text-[var(--color-ink-primary)]">
+                        Title <span class="text-[var(--color-critical-ink)]" aria-hidden="true">*</span>
                     </label>
                     <input
                         id="title"
@@ -24,13 +36,13 @@
                         value="{{ old('title') }}"
                         required
                         maxlength="255"
-                        class="mt-1.5 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-700/20"
+                        class="ui-input mt-1.5"
                     >
                 </div>
 
                 <div>
-                    <label for="content" class="block text-sm font-semibold text-slate-800">
-                        Content <span class="text-red-700" aria-hidden="true">*</span>
+                    <label for="content" class="block text-sm font-semibold text-[var(--color-ink-primary)]">
+                        Content <span class="text-[var(--color-critical-ink)]" aria-hidden="true">*</span>
                     </label>
                     <textarea
                         id="content"
@@ -38,79 +50,82 @@
                         rows="4"
                         required
                         maxlength="5000"
-                        class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-700/20"
+                        class="ui-input mt-1.5"
                     >{{ old('content') }}</textarea>
                 </div>
 
-                <button type="submit" class="inline-flex min-h-11 items-center rounded-lg bg-sky-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-sky-800 transition-colors cursor-pointer">
+                <button type="submit" class="ui-btn-primary px-5">
                     Publish Announcement
                 </button>
             </form>
-        </section>
+        </x-ui.section-card>
 
         <section aria-label="Published Announcements" class="space-y-4">
-            <h2 class="text-lg font-bold text-slate-900">Published Campus Announcements</h2>
+            <h2 class="text-lg font-bold text-[var(--color-ink-primary)]">Published Campus Announcements</h2>
 
             @forelse ($announcements as $announcement)
-                <article class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
-                    <div class="border-b border-slate-100 pb-4">
-                        <h3 class="text-base font-bold text-slate-900">{{ $announcement->title }}</h3>
-                        <p class="mt-2 text-sm leading-relaxed text-slate-700 max-w-prose">{{ $announcement->content }}</p>
-                        <p class="mt-2 text-xs text-slate-500">
-                            Posted by <span class="font-medium text-slate-700">{{ $announcement->author?->name ?? 'Administrator' }}</span> on <span class="font-mono">{{ $announcement->created_at }}</span>
-                        </p>
-                    </div>
+                <x-ui.notice-card
+                    heading-tag="h3"
+                    :title="$announcement->title"
+                    badge="Official Notice"
+                    badge-tone="info"
+                    :author="$announcement->author?->name ?? 'Administrator'"
+                    :timestamp="$announcement->created_at"
+                >
+                    {{ $announcement->content }}
 
-                    <form method="POST" action="{{ route('admin.announcements.update', $announcement) }}" class="space-y-3">
-                        @csrf
-                        @method('PATCH')
+                    <x-slot:footer>
+                        <div class="space-y-4">
+                            <form method="POST" action="{{ route('admin.announcements.update', $announcement) }}" class="space-y-3">
+                                @csrf
+                                @method('PATCH')
 
-                        <div>
-                            <label for="title-{{ $announcement->id }}" class="block text-xs font-semibold text-slate-700">Edit Title</label>
-                            <input
-                                id="title-{{ $announcement->id }}"
-                                name="title"
-                                type="text"
-                                value="{{ $announcement->title }}"
-                                required
-                                maxlength="255"
-                                class="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-700/20"
-                            >
+                                <div>
+                                    <label for="title-{{ $announcement->id }}" class="block text-xs font-semibold text-[var(--color-ink-secondary)]">Edit Title</label>
+                                    <input
+                                        id="title-{{ $announcement->id }}"
+                                        name="title"
+                                        type="text"
+                                        value="{{ $announcement->title }}"
+                                        required
+                                        maxlength="255"
+                                        class="ui-input mt-1"
+                                    >
+                                </div>
+
+                                <div>
+                                    <label for="content-{{ $announcement->id }}" class="block text-xs font-semibold text-[var(--color-ink-secondary)]">Edit Content</label>
+                                    <textarea
+                                        id="content-{{ $announcement->id }}"
+                                        name="content"
+                                        rows="3"
+                                        required
+                                        maxlength="5000"
+                                        class="ui-input mt-1"
+                                    >{{ $announcement->content }}</textarea>
+                                </div>
+
+                                <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                                    <button type="submit" class="ui-btn-secondary text-xs">
+                                        Save Changes
+                                    </button>
+                                </div>
+                            </form>
+
+                            <div class="flex justify-end border-t border-[var(--color-border-subtle)] pt-3">
+                                <form method="POST" action="{{ route('admin.announcements.destroy', $announcement) }}" data-confirm="Delete this campus announcement permanently?">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="ui-btn-danger text-xs">
+                                        Delete Announcement
+                                    </button>
+                                </form>
+                            </div>
                         </div>
-
-                        <div>
-                            <label for="content-{{ $announcement->id }}" class="block text-xs font-semibold text-slate-700">Edit Content</label>
-                            <textarea
-                                id="content-{{ $announcement->id }}"
-                                name="content"
-                                rows="3"
-                                required
-                                maxlength="5000"
-                                class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-700/20"
-                            >{{ $announcement->content }}</textarea>
-                        </div>
-
-                        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-                            <button type="submit" class="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors cursor-pointer">
-                                Save Changes
-                            </button>
-                        </div>
-                    </form>
-
-                    <div class="flex justify-end border-t border-slate-100 pt-3">
-                        <form method="POST" action="{{ route('admin.announcements.destroy', $announcement) }}" data-confirm="Delete this campus announcement permanently?">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="inline-flex min-h-11 items-center rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 transition-colors cursor-pointer">
-                                Delete Announcement
-                            </button>
-                        </form>
-                    </div>
-                </article>
+                    </x-slot:footer>
+                </x-ui.notice-card>
             @empty
-                <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-600">
-                    No announcements have been published yet.
-                </div>
+                <x-ui.empty-state message="No announcements have been published yet." />
             @endforelse
         </section>
     </div>
