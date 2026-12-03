@@ -1,6 +1,7 @@
 import './bootstrap';
 
 const THEME_STORAGE_KEY = 'campus_theme';
+const MOCK_INBOX_SEEN_KEY = 'mock_inbox_seen_email_id';
 
 const SEVERITY_BADGE_MAP = {
     critical: 'ui-badge ui-badge--critical',
@@ -184,6 +185,33 @@ function initMockInboxPopover() {
         return;
     }
 
+    const dot = toggle.querySelector('[data-mock-inbox-dot]');
+    const latestEmailId = dot?.getAttribute('data-latest-email-id') || '';
+
+    if (dot && latestEmailId) {
+        try {
+            if (window.sessionStorage.getItem(MOCK_INBOX_SEEN_KEY) === latestEmailId) {
+                dot.classList.add('hidden');
+            }
+        } catch {
+            // Ignore storage errors under restricted contexts
+        }
+    }
+
+    function markDotSeen() {
+        if (!dot) {
+            return;
+        }
+        dot.classList.add('hidden');
+        if (latestEmailId) {
+            try {
+                window.sessionStorage.setItem(MOCK_INBOX_SEEN_KEY, latestEmailId);
+            } catch {
+                // Ignore storage write errors
+            }
+        }
+    }
+
     function setExpanded(expanded) {
         popover.classList.toggle('hidden', !expanded);
         toggle.setAttribute('aria-expanded', String(expanded));
@@ -192,6 +220,9 @@ function initMockInboxPopover() {
     toggle.addEventListener('click', (event) => {
         event.stopPropagation();
         const isCurrentlyOpen = !popover.classList.contains('hidden');
+        if (!isCurrentlyOpen) {
+            markDotSeen();
+        }
         setExpanded(!isCurrentlyOpen);
     });
 
@@ -235,6 +266,7 @@ function initSecurityDashboardPolling() {
 
     function buildQueryUrl() {
         const params = new URLSearchParams();
+        const pageParams = new URLSearchParams(window.location.search);
         const severity = document.getElementById('severity');
         const eventType = document.getElementById('event_type');
         const ipAddress = document.getElementById('ip_address');
@@ -247,6 +279,11 @@ function initSecurityDashboardPolling() {
         }
         if (ipAddress && ipAddress.value.trim()) {
             params.set('ip_address', ipAddress.value.trim());
+        }
+
+        const logsPage = pageParams.get('logs_page');
+        if (logsPage && /^\d+$/.test(logsPage) && Number.parseInt(logsPage, 10) > 1) {
+            params.set('logs_page', logsPage);
         }
 
         const query = params.toString();

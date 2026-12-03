@@ -204,7 +204,7 @@
             </x-slot:icon>
 
             @if ($criticalAlerts->isEmpty())
-                <x-ui.empty-state message="No warning or critical security alerts recorded." />
+                <x-ui.empty-state :message="$criticalAlerts->total() > 0 ? 'No alerts on this page. Use pagination below to return to an earlier page.' : 'No warning or critical security alerts recorded.'" />
             @else
                 <ul class="space-y-2.5">
                     @foreach ($criticalAlerts as $alert)
@@ -219,6 +219,12 @@
                         </li>
                     @endforeach
                 </ul>
+            @endif
+
+            @if ($criticalAlerts->hasPages())
+                <div class="mt-4 border-t border-[var(--color-border-subtle)] pt-4">
+                    {{ $criticalAlerts->links('components.ui.pagination') }}
+                </div>
             @endif
         </x-ui.section-card>
 
@@ -239,7 +245,7 @@
 
             <div class="border-b border-[var(--color-border-subtle)] p-5 sm:p-6">
                 <form id="security-filter-form" method="GET" action="{{ route('admin.security.index') }}" class="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-end">
-                    <div class="sm:col-span-3">
+                    <div class="sm:col-span-4 lg:col-span-2">
                         <label for="severity" class="block text-xs font-semibold text-[var(--color-ink-secondary)]">Severity</label>
                         <select id="severity" name="severity" class="ui-input mt-1">
                             <option value="">All Severities</option>
@@ -249,7 +255,7 @@
                         </select>
                     </div>
 
-                    <div class="sm:col-span-3">
+                    <div class="sm:col-span-4 lg:col-span-3">
                         <label for="event_type" class="block text-xs font-semibold text-[var(--color-ink-secondary)]">Event Type</label>
                         <select id="event_type" name="event_type" class="ui-input mt-1">
                             <option value="">All Event Types</option>
@@ -259,7 +265,7 @@
                         </select>
                     </div>
 
-                    <div class="sm:col-span-3">
+                    <div class="sm:col-span-4 lg:col-span-2">
                         <label for="ip_address" class="block text-xs font-semibold text-[var(--color-ink-secondary)]">IP Address</label>
                         <input
                             id="ip_address"
@@ -271,14 +277,14 @@
                         >
                     </div>
 
-                    <div class="sm:col-span-3 flex flex-wrap items-center gap-2">
-                        <button type="submit" class="ui-btn-navy px-4 py-2 text-xs">
+                    <div class="sm:col-span-12 lg:col-span-5 flex flex-wrap items-center gap-2 lg:flex-nowrap lg:justify-end">
+                        <button type="submit" class="ui-btn-navy whitespace-nowrap px-4 py-2 text-xs">
                             Apply Filters
                         </button>
-                        <a href="{{ route('admin.security.index') }}" class="ui-btn-secondary px-3.5 py-2 text-xs">
+                        <a href="{{ route('admin.security.index') }}" class="ui-btn-secondary whitespace-nowrap px-3.5 py-2 text-xs">
                             Reset
                         </a>
-                        <a href="{{ route('admin.security.export', array_filter($filters)) }}" class="inline-flex min-h-11 items-center rounded-lg border border-[var(--color-accent-border)] bg-[var(--color-accent-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--color-accent-ink)] hover:opacity-90 transition-opacity">
+                        <a href="{{ route('admin.security.export', array_filter($filters)) }}" class="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg border border-[var(--color-accent-border)] bg-[var(--color-accent-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--color-accent-ink)] hover:opacity-90 transition-opacity">
                             Export Filtered CSV
                         </a>
                     </div>
@@ -324,6 +330,12 @@
                     </tbody>
                 </table>
             </div>
+
+            @if ($logs->hasPages())
+                <div class="border-t border-[var(--color-border-subtle)] px-5 py-4 sm:px-6">
+                    {{ $logs->links('components.ui.pagination') }}
+                </div>
+            @endif
         </x-ui.section-card>
     </div>
 @endsection

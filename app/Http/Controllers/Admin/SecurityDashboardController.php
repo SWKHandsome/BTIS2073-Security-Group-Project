@@ -28,8 +28,8 @@ class SecurityDashboardController extends Controller
         $filters = $this->extractFilters($request);
 
         $logs = $this->buildFilteredLogsQuery($filters)
-            ->limit(100)
-            ->get();
+            ->paginate(10, ['*'], 'logs_page')
+            ->withQueryString();
 
         $activeAccountLockouts = User::whereNotNull('locked_until')
             ->where('locked_until', '>', now())
@@ -45,8 +45,8 @@ class SecurityDashboardController extends Controller
             ->whereIn('severity', ['critical', 'warning'])
             ->latest('created_at')
             ->latest('id')
-            ->limit(15)
-            ->get();
+            ->paginate(10, ['*'], 'alerts_page')
+            ->withQueryString();
 
         $severityCounts = [
             'critical' => SecurityLog::where('severity', 'critical')->count(),
@@ -79,9 +79,10 @@ class SecurityDashboardController extends Controller
     {
         $filters = $this->extractFilters($request);
 
-        $logs = $this->buildFilteredLogsQuery($filters)
-            ->limit(100)
-            ->get()
+        $paginatedLogs = $this->buildFilteredLogsQuery($filters)
+            ->paginate(10, ['*'], 'logs_page');
+
+        $logs = $paginatedLogs->getCollection()
             ->map(fn (SecurityLog $log): array => [
                 'id' => $log->id,
                 'created_at' => $log->created_at?->toIso8601String(),
@@ -95,6 +96,12 @@ class SecurityDashboardController extends Controller
 
         return response()->json([
             'logs' => $logs,
+            'pagination' => [
+                'current_page' => $paginatedLogs->currentPage(),
+                'last_page' => $paginatedLogs->lastPage(),
+                'per_page' => $paginatedLogs->perPage(),
+                'total' => $paginatedLogs->total(),
+            ],
             'active_account_lockouts' => User::whereNotNull('locked_until')
                 ->where('locked_until', '>', now())
                 ->count(),

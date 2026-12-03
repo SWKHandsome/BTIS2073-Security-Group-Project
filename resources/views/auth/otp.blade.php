@@ -19,9 +19,12 @@
                 <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
             </svg>
             @if ($emails->isNotEmpty())
-                <span class="absolute -right-1.5 -top-1.5 inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-sky-700 px-1 text-[11px] font-bold text-white ring-2 ring-slate-900 tabular-nums-data">
-                    {{ $emails->count() }}
-                </span>
+                <span
+                    data-mock-inbox-dot
+                    data-latest-email-id="{{ $emails->first()?->id }}"
+                    aria-hidden="true"
+                    class="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-red-600 ring-2 ring-slate-900"
+                ></span>
             @endif
         </button>
 

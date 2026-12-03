@@ -625,4 +625,103 @@ class AdminPortalTest extends TestCase
 
         $this->assertSame('active', $s4->fresh()->status);
     }
+
+    public function test_security_dashboard_paginates_alerts_and_audit_logs_at_ten_per_page_with_polling_and_full_csv_export(): void
+    {
+        $this->seed();
+        $admin = $this->signInWithOtp('ADMIN001');
+
+        SecurityLog::query()->delete();
+
+        for ($i = 1; $i <= 15; $i++) {
+            $seq = str_pad((string) $i, 3, '0', STR_PAD_LEFT);
+            SecurityLog::create([
+                'user_id' => $admin->id,
+                'event_type' => 'PAGINATION_ALERT',
+                'severity' => 'warning',
+                'ip_address' => '10.0.0.10',
+                'detail' => "ALERT-SEQ-{$seq}",
+            ]);
+        }
+
+        for ($i = 1; $i <= 15; $i++) {
+            $seq = str_pad((string) $i, 3, '0', STR_PAD_LEFT);
+            SecurityLog::create([
+                'user_id' => $admin->id,
+                'event_type' => 'PAGINATION_INFO',
+                'severity' => 'info',
+                'ip_address' => '10.0.0.20',
+                'detail' => "INFO-SEQ-{$seq}",
+            ]);
+        }
+
+        // Page 1 shows only the 10 newest alerts and 10 newest audit logs
+        $pageOne = $this->get('/admin/security')->assertOk();
+        $pageOne->assertSee('ALERT-SEQ-015');
+        $pageOne->assertSee('ALERT-SEQ-006');
+        $pageOne->assertDontSee('ALERT-SEQ-005');
+        $pageOne->assertSee('INFO-SEQ-015');
+        $pageOne->assertSee('INFO-SEQ-006');
+        $pageOne->assertDontSee('INFO-SEQ-005');
+        $pageOne->assertSee('alerts_page=2');
+        $pageOne->assertSee('logs_page=2');
+
+        // Paging alerts_page=2 leaves logs on page 1
+        $alertsPageTwo = $this->get('/admin/security?alerts_page=2')->assertOk();
+        $alertsPageTwo->assertSee('ALERT-SEQ-005');
+        $alertsPageTwo->assertSee('ALERT-SEQ-001');
+        $alertsPageTwo->assertDontSee('ALERT-SEQ-015');
+        $alertsPageTwo->assertSee('INFO-SEQ-015');
+        $alertsPageTwo->assertDontSee('INFO-SEQ-005');
+
+        // Paging logs_page=2 with active filter preserves filter in pagination links
+        $logsPageTwo = $this->get('/admin/security?severity=info&logs_page=2')->assertOk();
+        $logsPageTwo->assertSee('INFO-SEQ-005');
+        $logsPageTwo->assertSee('INFO-SEQ-001');
+        $logsPageTwo->assertDontSee('INFO-SEQ-015');
+        $logsPageTwo->assertSee('severity=info');
+
+        // JSON polling endpoint honors logs_page and returns 10 items + pagination metadata
+        $jsonPageTwo = $this->getJson('/admin/security/logs?logs_page=2')->assertOk();
+        $jsonPageTwo->assertJsonPath('pagination.current_page', 2);
+        $jsonPageTwo->assertJsonPath('pagination.last_page', 3);
+        $jsonPageTwo->assertJsonPath('pagination.per_page', 10);
+        $jsonPageTwo->assertJsonPath('pagination.total', 30);
+        $this->assertCount(10, $jsonPageTwo->json('logs'));
+        $this->assertSame('INFO-SEQ-005', $jsonPageTwo->json('logs.0.detail'));
+
+        // Malformed array or out-of-range page params fail gracefully and preserve pagination recovery links
+        $this->get('/admin/security?alerts_page[]=bad&logs_page=999')
+            ->assertOk()
+            ->assertSee('logs_page=1');
+        $this->get('/admin/security?alerts_page=999&logs_page=-5')
+            ->assertOk()
+            ->assertSee('alerts_page=1');
+        $this->get('/admin/security?alerts_page=2&logs_page=2')
+            ->assertOk()
+            ->assertSee('ALERT-SEQ-005')
+            ->assertSee('INFO-SEQ-005');
+        $this->getJson('/admin/security/logs?logs_page[]=bad')
+            ->assertOk()
+            ->assertJsonPath('pagination.current_page', 1);
+
+        // Accessible pagination labels and wrapping classes
+        $pageOne->assertSee('aria-label="Previous page"', false);
+        $pageOne->assertSee('aria-label="Next page"', false);
+        $pageOne->assertSee('flex-wrap', false);
+        $pageOne->assertDontSee('aria-label="&amp;laquo;', false);
+        $pageOne->assertDontSee('aria-label="Next &amp;raquo;', false);
+
+        // CSV export still streams all 15 filtered rows regardless of pagination
+        $csvContent = $this->get('/admin/security/export?severity=info')->assertOk()->streamedContent();
+        $this->assertStringContainsString('INFO-SEQ-015', $csvContent);
+        $this->assertStringContainsString('INFO-SEQ-001', $csvContent);
+
+        // Filter bar keeps all 3 buttons on a single horizontal row at lg+ and JS forwards logs_page
+        $pageOne->assertSee('lg:col-span-5', false);
+        $pageOne->assertSee('whitespace-nowrap', false);
+        $js = file_get_contents(resource_path('js/app.js'));
+        $this->assertIsString($js);
+        $this->assertStringContainsString('logs_page', $js);
+    }
 }

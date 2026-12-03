@@ -475,4 +475,37 @@ class AuthAndLockoutTest extends TestCase
             ]);
         }
     }
+
+    public function test_otp_mock_inbox_renders_dismissible_red_dot_instead_of_numeric_badge(): void
+    {
+        $this->seed();
+        $student = User::where('user_code', 'S26001')->firstOrFail();
+
+        $this->post('/login', [
+            'identifier' => 'S26001',
+            'password' => 'Campus@2026!',
+        ])->assertRedirect('/otp');
+
+        $latestEmail = MockEmail::where('user_id', $student->id)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->firstOrFail();
+
+        $otpResponse = $this->get('/otp')->assertOk();
+        $otpResponse->assertSee('data-mock-inbox-dot', false);
+        $otpResponse->assertSee('data-latest-email-id="' . $latestEmail->id . '"', false);
+        $otpResponse->assertSee('bg-red-600', false);
+        $otpResponse->assertDontSee('bg-sky-700 px-1', false);
+
+        // When no mock emails exist for the pending user, no red dot renders
+        MockEmail::where('user_id', $student->id)->delete();
+        $emptyResponse = $this->get('/otp')->assertOk();
+        $emptyResponse->assertDontSee('data-mock-inbox-dot', false);
+
+        // JS dismisses the red dot on click and tracks latest seen email ID in sessionStorage
+        $js = file_get_contents(resource_path('js/app.js'));
+        $this->assertIsString($js);
+        $this->assertStringContainsString('data-mock-inbox-dot', $js);
+        $this->assertStringContainsString('mock_inbox_seen_email_id', $js);
+    }
 }
