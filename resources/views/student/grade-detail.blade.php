@@ -67,7 +67,7 @@
 
             <div class="py-3.5 flex justify-between gap-4">
                 <dt class="font-medium text-[var(--color-ink-muted)]">Last Updated</dt>
-                <dd class="font-mono text-xs text-[var(--color-ink-muted)] tabular-nums-data">{{ $grade->updated_at }}</dd>
+                <dd class="font-mono text-xs text-[var(--color-ink-muted)] tabular-nums-data">{{ \App\Support\DisplayTime::format($grade->updated_at) }}</dd>
             </div>
         </dl>
     </x-ui.section-card>

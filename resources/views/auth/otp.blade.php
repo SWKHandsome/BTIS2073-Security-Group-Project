@@ -54,7 +54,7 @@
                             <x-ui.badge tone="accent" class="font-mono text-[10px]">OTP Mail</x-ui.badge>
                         </div>
                         <p class="mt-1 text-[11px] text-[var(--color-ink-muted)]">
-                            To: <span class="font-mono text-[var(--color-ink-secondary)]">{{ $email->recipient_email }}</span> &bull; {{ $email->created_at }}
+                            To: <span class="font-mono text-[var(--color-ink-secondary)]">{{ $email->recipient_email }}</span> &bull; {{ \App\Support\DisplayTime::format($email->created_at) }}
                         </p>
                         <pre class="mt-2.5 overflow-x-auto whitespace-pre-wrap rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface)] p-2.5 font-mono text-xs leading-relaxed text-[var(--color-ink-secondary)]">{{ $email->body }}</pre>
                     </article>

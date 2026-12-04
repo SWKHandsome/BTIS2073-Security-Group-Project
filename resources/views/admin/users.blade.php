@@ -188,7 +188,7 @@
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-3.5 text-xs">
                                     @if ($isLocked)
-                                        <x-ui.badge tone="critical">Locked until {{ $account->locked_until }}</x-ui.badge>
+                                        <x-ui.badge tone="critical">Locked until {{ \App\Support\DisplayTime::format($account->locked_until) }}</x-ui.badge>
                                     @elseif ($account->failed_attempts > 0)
                                         <x-ui.badge tone="warning">{{ $account->failed_attempts }} failed attempt(s)</x-ui.badge>
                                     @else

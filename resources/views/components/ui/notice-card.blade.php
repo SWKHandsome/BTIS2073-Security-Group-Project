@@ -17,6 +17,10 @@
     };
 
     $tag = in_array($headingTag, ['h2', 'h3'], true) ? $headingTag : 'h2';
+
+    $formattedTimestamp = $timestamp instanceof \Carbon\CarbonInterface
+        ? \App\Support\DisplayTime::format($timestamp)
+        : $timestamp;
 @endphp
 
 <article data-ui-card="notice" {{ $attributes->merge(['class' => 'ui-card relative overflow-hidden p-5 pl-6 sm:p-6 sm:pl-7']) }}>
@@ -41,8 +45,8 @@
             @if ($author)
                 <span>Posted by <span class="font-semibold text-[var(--color-ink-secondary)]">{{ $author }}</span></span>
             @endif
-            @if ($timestamp)
-                <span class="font-mono tabular-nums-data">{{ $timestamp }}</span>
+            @if ($formattedTimestamp)
+                <span class="font-mono tabular-nums-data">{{ $formattedTimestamp }}</span>
             @endif
         </div>
     @endif

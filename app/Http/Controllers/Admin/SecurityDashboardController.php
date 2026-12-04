@@ -7,6 +7,7 @@ use App\Models\IpLockout;
 use App\Models\SecurityLog;
 use App\Models\User;
 use App\Services\LockoutService;
+use App\Support\DisplayTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -85,7 +86,8 @@ class SecurityDashboardController extends Controller
         $logs = $paginatedLogs->getCollection()
             ->map(fn (SecurityLog $log): array => [
                 'id' => $log->id,
-                'created_at' => $log->created_at?->toIso8601String(),
+                'created_at' => DisplayTime::toIso8601($log->created_at),
+                'created_at_display' => DisplayTime::format($log->created_at),
                 'event_type' => $log->event_type,
                 'severity' => $log->severity,
                 'user_code' => $log->user?->user_code,
@@ -144,7 +146,7 @@ class SecurityDashboardController extends Controller
                 foreach ($logs as $log) {
                     fputcsv($handle, [
                         (string) $log->id,
-                        $this->sanitizeCsvCell($log->created_at?->toIso8601String() ?? ''),
+                        $this->sanitizeCsvCell(DisplayTime::toIso8601($log->created_at) ?? ''),
                         $this->sanitizeCsvCell($log->event_type),
                         $this->sanitizeCsvCell($log->severity),
                         $this->sanitizeCsvCell($log->user?->user_code ?? 'System / Guest'),

@@ -123,7 +123,7 @@
                                         <td class="whitespace-nowrap px-4 py-3 font-mono text-xs font-bold text-[var(--color-ink-primary)]">{{ $lockedUser->user_code }}</td>
                                         <td class="whitespace-nowrap px-4 py-3 text-[var(--color-ink-secondary)]">{{ $lockedUser->name }}</td>
                                         <td class="whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-[var(--color-critical-ink)] tabular-nums-data">{{ $lockedUser->failed_attempts }}</td>
-                                        <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-[var(--color-ink-muted)] tabular-nums-data">{{ $lockedUser->locked_until }}</td>
+                                        <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-[var(--color-ink-muted)] tabular-nums-data">{{ \App\Support\DisplayTime::format($lockedUser->locked_until) }}</td>
                                         <td class="whitespace-nowrap px-4 py-3">
                                             <form method="POST" action="{{ route('admin.users.unlock', $lockedUser) }}">
                                                 @csrf
@@ -172,7 +172,7 @@
                                     <tr class="ui-table-row">
                                         <td class="whitespace-nowrap px-4 py-3 font-mono text-xs font-bold text-[var(--color-ink-primary)] tabular-nums-data">{{ $ipLockout->ip_address }}</td>
                                         <td class="whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-[var(--color-critical-ink)] tabular-nums-data">{{ $ipLockout->failed_attempts }}</td>
-                                        <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-[var(--color-ink-muted)] tabular-nums-data">{{ $ipLockout->locked_until }}</td>
+                                        <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-[var(--color-ink-muted)] tabular-nums-data">{{ \App\Support\DisplayTime::format($ipLockout->locked_until) }}</td>
                                         <td class="whitespace-nowrap px-4 py-3">
                                             <form method="POST" action="{{ route('admin.security.ip.unlock', $ipLockout) }}">
                                                 @csrf
@@ -212,7 +212,7 @@
                             <x-ui.badge :tone="$alert->severity === 'critical' ? 'critical' : 'warning'" class="font-bold">
                                 {{ strtoupper($alert->severity) }}
                             </x-ui.badge>
-                            <span class="font-mono text-xs text-[var(--color-ink-muted)] tabular-nums-data pt-0.5">{{ $alert->created_at }}</span>
+                            <span class="font-mono text-xs text-[var(--color-ink-muted)] tabular-nums-data pt-0.5">{{ \App\Support\DisplayTime::format($alert->created_at) }}</span>
                             <span class="font-mono text-xs font-bold text-[var(--color-ink-primary)] pt-0.5">{{ $alert->event_type }}</span>
                             <span class="font-mono text-xs text-[var(--color-ink-muted)] pt-0.5">({{ $alert->user?->user_code ?? 'Unknown User' }} @ {{ $alert->ip_address ?? 'N/A' }})</span>
                             <span class="text-[var(--color-ink-secondary)]">{{ $alert->detail }}</span>
@@ -313,7 +313,7 @@
                                 };
                             @endphp
                             <tr class="ui-table-row">
-                                <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-[var(--color-ink-muted)] tabular-nums-data">{{ $log->created_at }}</td>
+                                <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-[var(--color-ink-muted)] tabular-nums-data">{{ \App\Support\DisplayTime::format($log->created_at) }}</td>
                                 <td class="whitespace-nowrap px-4 py-3">
                                     <x-ui.badge :tone="$logTone">{{ strtoupper($log->severity) }}</x-ui.badge>
                                 </td>

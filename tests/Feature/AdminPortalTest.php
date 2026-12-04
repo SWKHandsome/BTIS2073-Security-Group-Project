@@ -10,6 +10,7 @@ use App\Models\MockEmail;
 use App\Models\SecurityLog;
 use App\Models\User;
 use App\Services\UserProvisioningService;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -723,5 +724,72 @@ class AdminPortalTest extends TestCase
         $js = file_get_contents(resource_path('js/app.js'));
         $this->assertIsString($js);
         $this->assertStringContainsString('logs_page', $js);
+    }
+
+    public function test_admin_security_logs_and_lockouts_display_malaysia_time_while_storing_utc(): void
+    {
+        $this->seed();
+        $admin = $this->signInWithOtp('ADMIN001');
+
+        $this->assertSame('UTC', config('app.timezone'));
+        $this->assertSame('Asia/Kuala_Lumpur', config('app.display_timezone'));
+
+        SecurityLog::query()->delete();
+
+        $utcCreatedAt = CarbonImmutable::create(2026, 12, 4, 5, 30, 15, 'UTC');
+        $log = new SecurityLog([
+            'user_id' => $admin->id,
+            'event_type' => 'TIMEZONE_CHECK',
+            'severity' => 'warning',
+            'ip_address' => '10.10.10.10',
+            'detail' => 'Verify UTC to MYT display conversion.',
+        ]);
+        $log->created_at = $utcCreatedAt;
+        $log->save();
+
+        $utcLockedUntil = CarbonImmutable::now('UTC')->addMinutes(10)->startOfSecond();
+        $expectedLockedDisplay = $utcLockedUntil->setTimezone('Asia/Kuala_Lumpur')->format('Y-m-d H:i:s P');
+
+        $student = User::where('user_code', 'S26001')->firstOrFail();
+        $student->update(['locked_until' => $utcLockedUntil]);
+
+        $ipLock = IpLockout::create([
+            'ip_address' => '203.0.113.77',
+            'failed_attempts' => 10,
+            'locked_until' => $utcLockedUntil,
+        ]);
+
+        // Blade dashboard renders Malaysia time (+08:00) for logs, alerts, and lockouts
+        $dashboard = $this->get('/admin/security')->assertOk();
+        $dashboard->assertSee('2026-12-04 13:30:15 +08:00');
+        $dashboard->assertSee($expectedLockedDisplay);
+
+        // Admin users page renders Malaysia time (+08:00) for account lockouts
+        $this->get('/admin/users')
+            ->assertOk()
+            ->assertSee("Locked until {$expectedLockedDisplay}");
+
+        // JSON polling endpoint returns +08:00 ISO-8601 and display string
+        $json = $this->getJson('/admin/security/logs?event_type=TIMEZONE_CHECK')->assertOk();
+        $json->assertJsonPath('logs.0.created_at', '2026-12-04T13:30:15+08:00');
+        $json->assertJsonPath('logs.0.created_at_display', '2026-12-04 13:30:15 +08:00');
+
+        // CSV export uses +08:00 ISO-8601
+        $csv = $this->get('/admin/security/export?event_type=TIMEZONE_CHECK')->assertOk()->streamedContent();
+        $this->assertStringContainsString('2026-12-04T13:30:15+08:00', $csv);
+
+        // Raw DB timestamp remains UTC
+        $rawCreatedAt = DB::table('security_logs')->where('id', $log->id)->value('created_at');
+        $this->assertSame('2026-12-04 05:30:15', $rawCreatedAt);
+        $this->assertNotNull($ipLock->id);
+
+        // Mock inbox also renders Malaysia time (+08:00)
+        $mockEmail = MockEmail::where('user_id', $admin->id)->latest('id')->firstOrFail();
+        $mockEmail->created_at = $utcCreatedAt;
+        $mockEmail->save();
+
+        $this->get('/mock-inbox')
+            ->assertOk()
+            ->assertSee('2026-12-04 13:30:15 +08:00');
     }
 }

@@ -303,7 +303,7 @@ function initSecurityDashboardPolling() {
         }
         if (lastUpdated) {
             const now = new Date();
-            lastUpdated.textContent = `Synced ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+            lastUpdated.textContent = `Synced ${now.toLocaleTimeString([], { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
         }
 
         if (!Array.isArray(payload.logs)) {
@@ -331,7 +331,7 @@ function initSecurityDashboardPolling() {
 
             const timestampTd = document.createElement('td');
             timestampTd.className = 'whitespace-nowrap px-4 py-3 font-mono text-xs text-[var(--color-ink-muted)] tabular-nums-data';
-            timestampTd.textContent = entry.created_at || '-';
+            timestampTd.textContent = entry.created_at_display || entry.created_at || '-';
             row.appendChild(timestampTd);
 
             const severityTd = document.createElement('td');
