@@ -34,12 +34,33 @@ class ProfileController extends Controller
     }
 
     /**
-     * Reveal decrypted IC/passport and phone values strictly to the profile owner.
+     * Reveal decrypted IC/passport and phone values strictly to the profile owner after re-authentication.
      */
-    public function reveal(Request $request): Response|JsonResponse
+    public function reveal(Request $request): Response|JsonResponse|RedirectResponse
     {
         $user = $request->user();
         Gate::authorize('view', $user);
+
+        $validated = $request->validate([
+            'current_password' => ['required', 'string'],
+        ]);
+
+        if (! $this->hasValidCurrentPassword($user, $validated['current_password'])) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => 'The provided current password is incorrect.',
+                    'errors' => [
+                        'current_password' => ['The provided current password is incorrect.'],
+                    ],
+                ], 422);
+            }
+
+            return redirect()
+                ->route('profile.show')
+                ->withErrors([
+                    'current_password' => 'The provided current password is incorrect.',
+                ]);
+        }
 
         $idNumber = $this->encryption->decrypt($user->id_number_encrypted);
         $phone = $this->encryption->decrypt($user->phone_encrypted);
@@ -86,7 +107,7 @@ class ProfileController extends Controller
             'phone' => ['required', 'string', 'min:7', 'max:30', 'regex:/^[0-9+\-\s()]+$/'],
         ]);
 
-        if ($user->password_hash === null || ! Hash::check($validated['current_password'], $user->password_hash)) {
+        if (! $this->hasValidCurrentPassword($user, $validated['current_password'])) {
             return back()->withErrors([
                 'current_password' => 'The provided current password is incorrect.',
             ]);
@@ -126,7 +147,7 @@ class ProfileController extends Controller
             ],
         ]);
 
-        if ($user->password_hash === null || ! Hash::check($validated['current_password'], $user->password_hash)) {
+        if (! $this->hasValidCurrentPassword($user, $validated['current_password'])) {
             return back()->withErrors([
                 'current_password' => 'The provided current password is incorrect.',
             ]);
@@ -160,6 +181,11 @@ class ProfileController extends Controller
         return redirect()
             ->route('profile.show')
             ->with('status', 'Password changed successfully. Other active sessions have been signed out.');
+    }
+
+    private function hasValidCurrentPassword(User $user, string $currentPassword): bool
+    {
+        return $user->password_hash !== null && Hash::check($currentPassword, $user->password_hash);
     }
 
     /**

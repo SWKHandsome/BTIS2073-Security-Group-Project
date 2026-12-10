@@ -65,8 +65,27 @@
 
                 <x-slot:footer>
                     @if ($revealedIdNumber === null && $revealedPhone === null)
-                        <form method="POST" action="{{ route('profile.reveal') }}">
+                        <form method="POST" action="{{ route('profile.reveal') }}" class="space-y-3">
                             @csrf
+                            <div>
+                                <div class="flex items-center justify-between">
+                                    <label for="reveal_current_password" class="block text-sm font-semibold text-[var(--color-ink-primary)]">
+                                        Current Password <span class="text-[var(--color-critical-ink)]" aria-hidden="true">*</span>
+                                    </label>
+                                    <button type="button" data-password-toggle="reveal_current_password" aria-pressed="false" aria-label="Show password" class="inline-flex min-h-11 items-center rounded px-2 text-xs font-semibold text-[var(--color-accent-ink)] hover:bg-[var(--color-accent-soft)] cursor-pointer transition-colors">
+                                        <span data-password-toggle-label>Show</span>
+                                    </button>
+                                </div>
+                                <input
+                                    id="reveal_current_password"
+                                    name="current_password"
+                                    type="password"
+                                    required
+                                    autocomplete="current-password"
+                                    placeholder="Enter password to reveal PII"
+                                    class="ui-input mt-1.5 h-11 text-base"
+                                >
+                            </div>
                             <button type="submit" class="ui-btn-navy w-full">
                                 <svg class="size-4" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />

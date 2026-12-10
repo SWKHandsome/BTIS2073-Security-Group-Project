@@ -56,7 +56,20 @@ class StudentPortalAndIdorTest extends TestCase
         $profileResponse->assertDontSee('020514-01-1234');
         $profileResponse->assertDontSee('012-3456789');
 
-        $revealResponse = $this->post('/profile/reveal');
+        // Missing or wrong current_password must not reveal PII
+        $missingPasswordResponse = $this->from('/profile')->post('/profile/reveal');
+        $missingPasswordResponse->assertRedirect('/profile');
+        $missingPasswordResponse->assertSessionHasErrors('current_password');
+
+        $wrongPasswordResponse = $this->from('/profile')->post('/profile/reveal', [
+            'current_password' => 'WrongPass#99',
+        ]);
+        $wrongPasswordResponse->assertRedirect('/profile');
+        $wrongPasswordResponse->assertSessionHasErrors('current_password');
+
+        $revealResponse = $this->post('/profile/reveal', [
+            'current_password' => 'Campus@2026!',
+        ]);
         $revealResponse->assertOk();
         $revealResponse->assertSee('020514-01-1234');
         $revealResponse->assertSee('012-3456789');
