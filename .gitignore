@@ -25,3 +25,4 @@ yarn-error.log
 /.zed
 /database/database.sqlite
 /database/*.sqlite-journal
+/presentations/
